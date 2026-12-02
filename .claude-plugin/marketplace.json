@@ -1,0 +1,16 @@
+{
+  "name": "luigisbox",
+  "owner": {
+    "name": "Luigi's Box"
+  },
+  "metadata": {
+    "description": "Skills for working with Luigi's Box AI."
+  },
+  "plugins": [
+    {
+      "name": "luigisbox",
+      "source": "./",
+      "description": "Skills for working with Luigi's Box AI."
+    }
+  ]
+}

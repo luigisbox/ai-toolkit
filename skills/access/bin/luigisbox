@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run the build of luigisbox for this machine, which ships beside this file. Works in any POSIX shell,
+# Git Bash on Windows included:
+#
+#   sh <this folder>/luigisbox <command> [options]
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+case "$(uname -s)" in
+  Darwin) build=luigisbox-darwin ;;
+  Linux)
+    case "$(uname -m)" in
+      x86_64 | amd64) build=luigisbox-linux-amd64 ;;
+      aarch64 | arm64) build=luigisbox-linux-arm64 ;;
+      *) echo "luigisbox: no build for Linux on $(uname -m)" >&2; exit 1 ;;
+    esac ;;
+  MINGW* | MSYS* | CYGWIN*) build=luigisbox-windows-amd64.exe ;;
+  *) echo "luigisbox: no build for $(uname -s)" >&2; exit 1 ;;
+esac
+
+# Copies of this folder do not always keep the executable bit.
+[ -x "$here/$build" ] || chmod +x "$here/$build" 2>/dev/null || true
+exec "$here/$build" "$@"

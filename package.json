@@ -1,0 +1,23 @@
+{
+  "name": "@luigisbox/ai-toolkit",
+  "version": "0.1.0",
+  "description": "Skills for working with Luigi's Box AI. Pre-release.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "homepage": "https://docs.luigisbox.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luigisbox/ai-toolkit.git"
+  },
+  "files": [
+    "skills",
+    ".claude-plugin",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

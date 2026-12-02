@@ -1,0 +1,56 @@
+# Luigi's Box AI toolkit
+
+Skills that teach a coding agent to set up [Luigi's Box AI](https://docs.luigisbox.ai): sign in,
+create a catalog, get your products in by feed or API, and check what arrived.
+They work with any storefront stack, and with any agent that reads [Agent Skills](https://agentskills.io).
+
+> **Pre-release.** Until 1.0, a minor version may change what the skills tell an agent.
+
+| Skill | Does |
+| --- | --- |
+| [`access`](skills/access/SKILL.md) | Signs you in with `luigisbox` and gets the right token for each call; explains every 401, 403 and 404 |
+| [`catalog`](skills/catalog/SKILL.md) | Creates the catalog, registers feeds or pushes over the Content API, writes the field mapping, verifies what arrived, adds your storefront's channel |
+
+Ask your agent something like *"set up our Luigi's Box catalog from this feed: https://…"* and it
+picks the right skill.
+
+## Install
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add luigisbox/ai-toolkit
+claude plugin install luigisbox@luigisbox
+```
+
+The skills appear as `luigisbox:access` and `luigisbox:catalog`.
+
+**Any other agent** (Codex, Cursor, GitHub Copilot and others)
+
+```bash
+npx skills add luigisbox/ai-toolkit
+```
+
+Update with `npx skills update`.
+
+## What you need
+
+- A Luigi's Box AI account. Luigi's Box opens your organization and tells you your zone (`eu1`).
+- An agent running on your own computer — **Claude Code** (the Code tab of the Claude desktop app, or
+  `claude` in a terminal), or another coding agent working locally. Signing in opens your browser, so
+  it cannot work from a chat window, whose code runs in a hosted sandbox.
+The skills run `luigisbox`, a small program that ships inside the `access` skill, built for macOS,
+Linux and Windows — there is nothing to install. `luigisbox auth` signs you in once in your browser and
+prints short-lived tokens for single calls; `luigisbox auth check` says whether a sign-in can complete
+on the machine. `luigisbox feed` audits a product feed, every item, and needs no sign-in. What a
+token may do is decided by your own account's permissions. Your session is stored in
+`~/.config/lbx/auth/`, readable only by you; `luigisbox auth logout` forgets it.
+
+## Documentation
+
+The skills are procedures. The contracts they rely on — endpoints, fields, limits, errors — are in the
+Luigi's Box AI documentation at <https://docs.luigisbox.ai>, which is always the source of truth.
+
+## License
+
+See [LICENSE.md](LICENSE.md).

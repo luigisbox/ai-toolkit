@@ -1,0 +1,11 @@
+{
+  "name": "luigisbox",
+  "version": "0.1.0",
+  "description": "Skills for working with Luigi's Box AI.",
+  "author": {
+    "name": "Luigi's Box"
+  },
+  "homepage": "https://docs.luigisbox.ai",
+  "repository": "https://github.com/luigisbox/ai-toolkit",
+  "license": "SEE LICENSE IN LICENSE.md"
+}
