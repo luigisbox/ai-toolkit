@@ -10,6 +10,7 @@ They work with any storefront stack, and with any agent that reads [Agent Skills
 | --- | --- |
 | [`access`](skills/access/SKILL.md) | Signs you in with `luigisbox` and gets the right token for each call; explains every 401, 403 and 404 |
 | [`catalog`](skills/catalog/SKILL.md) | Creates the catalog, registers feeds or pushes over the Content API, writes the field mapping, verifies what arrived, adds your storefront's channel |
+| [`business-rules`](skills/business-rules/SKILL.md) | Keeps products out of your recommendations — a category, a brand or a group you mark — with one ban rule |
 
 Ask your agent something like *"set up our Luigi's Box catalog from this feed: https://…"* and it
 picks the right skill.
@@ -23,7 +24,7 @@ claude plugin marketplace add luigisbox/ai-toolkit
 claude plugin install luigisbox@luigisbox
 ```
 
-The skills appear as `luigisbox:access` and `luigisbox:catalog`.
+The skills appear as `luigisbox:access`, `luigisbox:catalog` and `luigisbox:business-rules`.
 
 **Any other agent** (Codex, Cursor, GitHub Copilot and others)
 
