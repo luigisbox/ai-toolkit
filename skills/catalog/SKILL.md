@@ -48,14 +48,14 @@ curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --audience plat
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
-    "language": "de_DE"
+    "language": "de"
   }'
 ```
 
 | Field | Notes |
 | --- | --- |
 | `name` | Name the site and the language, so it stays unambiguous when there are several |
-| `language` | `xx_XX`: lowercase language, underscore, uppercase region. It decides how text matches — with `de_DE`, word forms and compound parts match. Pick the language the content is written in, not the country it ships to. |
+| `language` | `de`, or `de-AT` with a region, never `de_DE`; the supported languages and errors are in *Catalogs* (<https://docs.luigisbox.ai/platform/account-structure/#catalogs>). It decides how text matches, so pick the language the content is written in, not the country it ships to. |
 
 The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 7) and
 already has one search surface, `lbs_search_default`.
@@ -63,21 +63,8 @@ already has one search surface, `lbs_search_default`.
 A `403` here means the account cannot create catalogs: ask Luigi's Box to create it, or to grant the
 permission. Do not look for a way around it.
 
-**Then, before anything is loaded, create the catalog's search stores** (needs
-`catalog-config:storage:write` on the catalog):
-
-```bash
-curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --audience catalog)" \
-  "$API/catalog/v1/<lbc_…>/storage" --max-time 150
-```
-
-It takes no body and is safe to repeat: `201` created the stores, `200` means they already existed, and
-both return them. A `503` means a store is still being created: call it again. A `409` means the
-catalog's language has no text analysis: report it with the language.
-
-Content loaded before this call never reaches search. Provisioning cannot fill a search store with
-it later, so after a skipped call the catalog never becomes `provisioned`. If a `403` stops you, load
-nothing: ask Luigi's Box to make the call or grant the permission.
+**Then wait five minutes before loading anything.** A new catalog takes a few minutes to get ready for
+content. Anything loaded sooner never reaches search, and provisioning cannot add it later.
 
 ## Step 2 — Choose how content gets in, per object type
 
@@ -201,4 +188,4 @@ Ids only — no token, no feed URL that carries a credential.
 | A second catalog for the same language | Step 1 was skipped. Delete the twin before anything points at it; deleting a catalog deletes its channels and content. |
 | Search returns nothing though the catalog is full | Not provisioned yet, or the request names another channel or surface — [verify.md](references/verify.md) Step 5. |
 | The catalog's types and attributes come back empty after a `succeeded` run | Not provisioned yet: they are read from the search index provisioning creates. Check the load with Step 6's two checks instead. |
-| Provisioning runs for hours and the search stores stay empty, or stop partway | The content was loaded before the search stores existed (Step 1). Create them if they are missing, then resend everything: [feed.md](references/feed.md) Step 6, *Forcing a full resend*; for the Content API, push every object again. |
+| Provisioning runs for hours and never finishes | Content was loaded before the catalog was ready (Step 1). Ask Luigi's Box to check the catalog, then resend everything: [feed.md](references/feed.md) Step 6, *Forcing a full resend*; for the Content API, push every object again. |
