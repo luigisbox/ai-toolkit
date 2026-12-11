@@ -132,6 +132,7 @@ luigisbox auth token --audience discovery --scope discovery:search:read --resour
 | Content indexing | `indexer:catalog:index` | Writing objects | A catalog |
 | | `indexer:catalog:delete` | Deleting objects | A catalog |
 | Discovery | `discovery:search:read` | Search | A channel |
+| | `discovery:recommender:read` | Recommendations | A channel |
 | | `discovery:collection:read` | Collection pages | A channel |
 | | `discovery:objects:read` | Object lookup | A channel |
 
