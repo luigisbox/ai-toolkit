@@ -1,6 +1,6 @@
 {
   "name": "@luigisbox/ai-toolkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Skills for working with Luigi's Box AI. Pre-release.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",

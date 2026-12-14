@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- `business-rules`: keep products out of recommendations with one ban rule, leaving search alone.
+
 ## 0.1.0 — unreleased
 
 - `access`: sign in with `luigisbox`, a token per call, pre-authorized tokens for content indexing and
