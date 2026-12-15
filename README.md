@@ -1,15 +1,16 @@
 # Luigi's Box AI toolkit
 
 Skills that teach a coding agent to set up [Luigi's Box AI](https://docs.luigisbox.ai): sign in,
-create a catalog, get your products in by feed or API, and check what arrived.
+create your organization and a catalog, get your products in by feed or API, check what arrived, and
+make it searchable.
 They work with any storefront stack, and with any agent that reads [Agent Skills](https://agentskills.io).
 
 > **Pre-release.** Until 1.0, a minor version may change what the skills tell an agent.
 
 | Skill | Does |
 | --- | --- |
-| [`access`](skills/access/SKILL.md) | Signs you in with `luigisbox` and gets the right token for each call; explains every 401, 403 and 404 |
-| [`catalog`](skills/catalog/SKILL.md) | Creates the catalog, registers feeds or pushes over the Content API, writes the field mapping, verifies what arrived, adds your storefront's channel |
+| [`access`](skills/access/SKILL.md) | Signs you in with `luigisbox`, creates your organization if you have none, and gets the right token for each call; explains every 401, 403 and 404 |
+| [`catalog`](skills/catalog/SKILL.md) | Creates the catalog, registers feeds or pushes over the Content API, writes the field mapping, verifies what arrived, adds your storefront's channel and provisions the catalog |
 | [`business-rules`](skills/business-rules/SKILL.md) | Keeps products out of your recommendations — a category, a brand or a group you mark — with one ban rule |
 
 Ask your agent something like *"set up our Luigi's Box catalog from this feed: https://…"* and it
@@ -36,7 +37,8 @@ Update with `npx skills update`.
 
 ## What you need
 
-- A Luigi's Box AI account. Luigi's Box opens your organization and tells you your zone (`eu1`).
+- A Luigi's Box AI account. The `access` skill creates your organization if you have none yet. Your
+  zone is `eu1`, unless your account says otherwise.
 - An agent running on your own computer — **Claude Code** (the Code tab of the Claude desktop app, or
   `claude` in a terminal), or another coding agent working locally. Signing in opens your browser, so
   it cannot work from a chat window, whose code runs in a hosted sandbox.
@@ -45,7 +47,7 @@ Linux and Windows — there is nothing to install. `luigisbox auth` signs you in
 prints short-lived tokens for single calls; `luigisbox auth check` says whether a sign-in can complete
 on the machine. `luigisbox feed` audits a product feed, every item, and needs no sign-in. What a
 token may do is decided by your own account's permissions. Your session is stored in
-`~/.config/lbx/auth/`, readable only by you; `luigisbox auth logout` forgets it.
+`~/.config/lbx/auth/`, readable only by you; `luigisbox auth logout --zone eu1` forgets it.
 
 ## Documentation
 

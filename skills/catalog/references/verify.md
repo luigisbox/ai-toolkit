@@ -21,15 +21,13 @@ Luigi's Box AI documentation (`https://docs.luigisbox.ai/indexing/catalog-metada
 ```bash
 API=https://api.eu1.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --audience catalog)")
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)")
 ```
 
 ---
 
-**When:** Steps 1–3 and 5 read the catalog's search index, which exists once the catalog is
-provisioned ([catalog Step 7](../SKILL.md#step-7--the-storefronts-channel-and-provisioning)); before
-that they answer with empty lists, whatever the catalog holds. Step 4 works as soon as content is
-loaded.
+**When:** Steps 1–4 work as soon as content is loaded. Step 5 needs the catalog provisioned
+([catalog Step 8](../SKILL.md#step-8--provision-then-verify-what-search-will-serve)).
 
 ## Step 1 — Which types arrived
 
@@ -128,7 +126,7 @@ What it answers, in this order of frequency:
 Pick one product you can also find on the live site and read its timeline:
 
 ```bash
-curl -sG -H "Authorization: Bearer $(luigisbox auth token --audience ledger)" \
+curl -sG -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience ledger)" \
   "$API/ledger/v1/catalogs/$CAT/objects/product/sku-1001/timeline" \
   --data-urlencode 'date_from=2026-09-01T00:00:00Z'
 ```
@@ -148,8 +146,8 @@ what reached the catalog for a real record.
 
 ## Step 5 — The channel serves it
 
-The catalog holding the object is necessary, not sufficient: search runs only once Luigi's Box has
-**provisioned** the catalog ([catalog Step 7](../SKILL.md#step-7--the-storefronts-channel-and-provisioning)),
+The catalog holding the object is necessary, not sufficient: search runs only once the catalog is
+**provisioned** ([catalog Step 8](../SKILL.md#step-8--provision-then-verify-what-search-will-serve)),
 and a channel is a view over the catalog with its own visibility filter and attribute aliases. Once
 the catalog is `provisioned`, search the channel for the product from Step 4, allowing a minute or two
 for indexing:
@@ -157,7 +155,7 @@ for indexing:
 ```bash
 CHANNEL='<channel id>'   # lbn_…
 curl -s -X POST "$API/discovery/v1/search?channel_id=$CHANNEL&surface_id=lbs_search_default" \
-  -H "Authorization: Bearer $(luigisbox auth token --audience discovery --scope discovery:search:read --resource channel:$CHANNEL)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience discovery --scope discovery:search:read --resource channel:$CHANNEL)" \
   -H 'X-Lbx-Visitor-Id: catalog-check' -H 'Content-Type: application/json' \
   -d '{"type": "product", "touchpoint": "serp", "query": "<the product's title>", "size": 5}'
 ```
@@ -174,7 +172,7 @@ curl -s -X POST "$API/discovery/v1/search?channel_id=$CHANNEL&surface_id=lbs_sea
 
 Rule the causes out in this order — the first three are cheap to check:
 
-1. **The catalog is not provisioned yet.** Its `status` ([catalog Step 7](../SKILL.md#step-7--the-storefronts-channel-and-provisioning)).
+1. **The catalog is not provisioned yet.** Its `status` ([catalog Step 8](../SKILL.md#step-8--provision-then-verify-what-search-will-serve)).
 2. **The channel is not bound to this catalog.** Compare the ids you hold.
 3. **A visibility filter excludes everything.** Read the channel (`GET $API/platform/v1/channels/<lbn_…>`).
 4. **The surface serves no object type.** Every query for every type then returns
@@ -183,14 +181,14 @@ Rule the causes out in this order — the first three are cheap to check:
    mapping changes it. Report the catalog id, the surface id and its `default_version`.
 
 ```bash
-curl -s -H "Authorization: Bearer $(luigisbox auth token --audience platform)" \
+curl -s -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   "$API/platform/v1/catalogs/$CAT/surfaces"          # every surface on the catalog, with default_version
 ```
 
 **Every search request names its surface.** A new catalog has `lbs_search_default`; others are set up
-with Luigi's Box. A surface id the catalog does not have is a `422`
-(`Surface config not found: catalog=…, surface=…`), not an empty `200` — so that answer at least tells
-a wrong id apart from cause 4. Write the right id down so the next session does not have to ask.
+with Luigi's Box. A surface id the catalog does not have is a `422` (`Surface config not found:
+catalog=…, surface=…`), not an empty `200` — so that answer at least tells a wrong id apart from cause
+4. Write the right id down so the next session does not have to ask.
 
 ## Output
 
@@ -217,7 +215,7 @@ it decides which skill you open next.
 
 | Symptom | Almost always |
 | --- | --- |
-| `/types` returns an empty list right after a `succeeded` run | The catalog is not provisioned yet, and these endpoints read the search index provisioning creates — check the load with Step 4 and the run's counters instead. On a provisioned catalog: indexing is asynchronous; wait a minute, then check `error_message` on the run. |
+| `/types` returns an empty list right after a `succeeded` feed run | Indexing is asynchronous: wait a minute, then check `error_message` on the run. Still empty with every record accepted: the content arrived before the catalog was ready — [catalog](../SKILL.md#what-breaks), *What breaks*. |
 | Every attribute is `string` | The source is XML or CSV, where every scalar is text, and the mapping has no conversions. Add them; wait a minute, then reset fingerprints and sync. The already-frozen fields need re-typing by Luigi's Box. |
 | An attribute is present on `product` and "missing" | You are reading another type's attributes. Types have separate attribute lists. |
 | `attribute-values` returns an empty page for a field you know has values | The field is an object or an array of objects — non-scalar, no pickable values. Address its members by dot-path instead. |

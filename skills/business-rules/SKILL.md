@@ -27,7 +27,6 @@ and *Rules and effects* (<https://docs.luigisbox.ai/merchandising/business-rules
 API=https://api.eu1.luigisbox.ai
 ORG='<lbo_…>'
 CAT='<lbc_…>'
-TP=$(luigisbox auth token --audience platform)
 ```
 
 ## Step 1 — The catalog has recommenders
@@ -36,7 +35,7 @@ A rule scoped to recommendations is refused on a catalog that has none. List the
 
 ```bash
 curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/catalogs/$CAT/surfaces" \
-  -H "Authorization: Bearer $TP" --data-urlencode 'size=100'
+  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" --data-urlencode 'size=100'
 ```
 
 The recommenders are the `items` whose `intent` is `recommender`. None: nothing to keep products out
@@ -56,7 +55,7 @@ another. The check in Step 5 repeats this request and expects none:
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST \
   "$API/discovery/v1/recommender?channel_id=<lbn_…>&surface_id=<recommender>" \
-  -H "Authorization: Bearer $(luigisbox auth token --audience discovery --scope discovery:recommender:read --resource channel:<lbn_…>)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience discovery --scope discovery:recommender:read --resource channel:<lbn_…>)" \
   -H 'Content-Type: application/json' -H 'X-Lbx-Visitor-Id: unidentified' \
   -d '{"type": "product", "size": 10, "filters": {"lbx:category_ids": {"in": ["category/<id>"]}}}'
 ```
@@ -77,7 +76,7 @@ Several groups are several conditions under one `"operator": "or"`.
 Look for a live campaign that already keeps products out of this catalog's recommendations:
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/campaigns" -H "Authorization: Bearer $TP" \
+curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/campaigns" -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   --data-urlencode "organization_id=$ORG" --data-urlencode 'effect_type=ban' --data-urlencode 'size=100'
 ```
 
@@ -102,7 +101,7 @@ other live campaigns:
 
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST "$API/platform/v1/campaigns" \
-  -H "Authorization: Bearer $TP" -H 'Content-Type: application/json' -d '{
+  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" -H 'Content-Type: application/json' -d '{
     "organization_id": "<lbo_…>",
     "name": "Never recommend — <catalog name>",
     "status": "active",
@@ -144,5 +143,5 @@ Never recommend: campaign <lbm_…> (new | existing), catalog <lbc_…>, recomme
 | The rule saved, but recommendations still show the products | The value matches no product — Step 2 — or the request went to a recommender of another catalog. |
 | Subcategories still show | The categories do not name their parent, so a category holds only its own products. Add each subcategory to the condition. |
 | Search lost the products too | The campaign has no `intents`, or lists `search`: empty means every intent. |
-| `403` on creating the campaign | The account lacks `platform:campaign:create` on the organization. Ask Luigi's Box. |
+| `403` on creating the campaign | The user is not an editor of the organization: ask the organization's admin for access. |
 | `422` on a condition | An operator the field's type does not take, or a value of the wrong type — see the Authoring API page. |

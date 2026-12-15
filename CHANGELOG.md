@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3
+
+- `access`: create the organization when the user has none.
+- `catalog`: provision the catalog yourself and follow the run, never re-provisioning a provisioned
+  catalog; check types, field types and counts before provisioning, which rejected source records do
+  not hold up; create the autocomplete panel with the catalog when the shop has search.
+- Every skill: the zone is `eu1` unless the account says otherwise, and every example passes it; a
+  `403` sends the user to their organization's admin; mapping fixes are yours to make, not a
+  contact's.
+
 ## 0.1.2
 
 - `catalog`: spot a feed run that read nothing, and delete the objects a misspelt `catalog_type` left
