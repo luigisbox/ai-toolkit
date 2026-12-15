@@ -192,12 +192,14 @@ changed and every other rule is deleted. So:
 4. `PATCH …/mappings/<mapping_id>` with `{"mapping": <whole object>}` and the version from step 1
    in `If-Match`, in double quotes — `-H 'If-Match: "3"'`. Without it the answer is `428`; a `412`
    means someone wrote in between: re-read, re-apply, resend.
-5. **Reset the feed's fingerprints and sync** ([feed](feed.md) Step 6). A mapping
-   change reaches only records whose source bytes change; without the reset, the records you are
-   fixing are skipped as unchanged.
+5. Wait a minute — a mapping change takes that long to apply — then **reset the feed's fingerprints
+   and sync** ([feed](feed.md) Step 6). A mapping change reaches only records whose source bytes
+   change; without the reset, the records you are fixing are skipped as unchanged.
 
-For a Content API catalog there is nothing to reset — the change applies to the next push, and the
-customer re-sends the objects it wants reshaped.
+For a Content API catalog there is nothing to reset — the change applies to pushes sent a minute or
+more after it. An object pushed again unchanged within 7 days of the last push that was stored is
+skipped, though still answered as accepted, so it takes the new shape once its content changes or
+those 7 days have passed. To reshape it sooner, ask Luigi's Box.
 
 ## What the ingest rejects
 
@@ -237,7 +239,7 @@ question for the customer. A future agent should be able to tell a deliberate pa
 | The rule parses, the dry run returns the record unchanged | The source key is spelled differently — case, a locale suffix, a dotted path into a wrapper element. Read the sample's actual keys. |
 | A `|< to_array` field comes back nested on some records | It was `|`, not `|<`. |
 | After a `PATCH`, half the mapping is gone | The `PATCH` replaced the object with what you sent. Restore from step 1's `GET` output. |
-| The mapping was changed, the catalog did not | Fingerprints were not reset. Or the feed is inactive. |
+| The mapping was changed, the catalog did not | Fingerprints were not reset. Or the feed is inactive. Or the reset and sync ran within a minute of the change; repeat them. On the Content API: the objects were pushed unchanged within 7 days, so they were skipped — see above. |
 | A default in `@defaults` never appears | The record already carries the field, possibly as an empty string in a JSON feed. Defaults never overwrite. |
 | `to_f` produced `0.0` on products with no price | It does that: a value that is present but empty or `null` converts to `0.0`. Dry-run a record with the field empty to see what your source produces. Leave the field out for those records at the source, or accept `0.0` and know it will match `price < 1`. |
 | Two rules target the same field, the wrong one wins | The last rule to run wins. Never map two sources into one target. |

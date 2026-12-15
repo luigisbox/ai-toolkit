@@ -91,10 +91,10 @@ facet will use, and the identifier the storefront's analytics will reference. Wr
 down.
 
 **The type was fixed by the first value the field received**, and a later conflicting value is
-rejected rather than coerced. The fix is at the [mapping](mapping.md) — add `| to_f` — then
-reset the feed's fingerprints and sync so every record is resent. If the *stored* type is the wrong
-one (a `price` frozen as `string` by an early run), the mapping fix alone cannot change it: report
-the field and the type it should have, so Luigi's Box can re-type it.
+rejected rather than coerced. The fix is at the [mapping](mapping.md) — add `| to_f` — then wait
+a minute, reset the feed's fingerprints and sync so every record is resent. If the *stored* type is
+the wrong one (a `price` frozen as `string` by an early run), the mapping fix alone cannot change
+it: report the field and the type it should have, so Luigi's Box can re-type it.
 
 ## Step 3 — What values a field holds
 
@@ -218,7 +218,7 @@ it decides which skill you open next.
 | Symptom | Almost always |
 | --- | --- |
 | `/types` returns an empty list right after a `succeeded` run | The catalog is not provisioned yet, and these endpoints read the search index provisioning creates — check the load with Step 4 and the run's counters instead. On a provisioned catalog: indexing is asynchronous; wait a minute, then check `error_message` on the run. |
-| Every attribute is `string` | The source is XML or CSV, where every scalar is text, and the mapping has no conversions. Add them; then a fingerprint reset. The already-frozen fields need re-typing by Luigi's Box. |
+| Every attribute is `string` | The source is XML or CSV, where every scalar is text, and the mapping has no conversions. Add them; wait a minute, then reset fingerprints and sync. The already-frozen fields need re-typing by Luigi's Box. |
 | An attribute is present on `product` and "missing" | You are reading another type's attributes. Types have separate attribute lists. |
 | `attribute-values` returns an empty page for a field you know has values | The field is an object or an array of objects — non-scalar, no pickable values. Address its members by dot-path instead. |
 | `403` on `/types` while feeds are readable | Reading metadata is granted separately from reading feeds. [`access`](../../access/SKILL.md). |

@@ -154,8 +154,9 @@ curl -s -H "Authorization: Bearer $(luigisbox auth token --audience platform)" "
 Once the catalog is `provisioned`, read it back — the types and their counts, every field's type, the
 values in the fields search will filter on, and the channel serving it:
 [references/verify.md](references/verify.md) Steps 1–3 and 5. Do not report the catalog as set up
-until this passes. A field with the wrong type is a [mapping](references/mapping.md) fix and a resend;
-the search index is refilled by the resend.
+until this passes. A field with the wrong type is a [mapping](references/mapping.md) fix, a minute's
+wait and a resend; the search index is refilled by the resend. On the Content API an unchanged object is
+skipped for up to 7 days after its last stored push ([mapping](references/mapping.md), *Changing a mapping that exists*).
 
 Then the catalog is ready for the storefront integration. A publishable key for the storefront —
 bound to the channel and the origins it is served from — also comes from Luigi's Box.
@@ -181,11 +182,14 @@ Ids only — no token, no feed URL that carries a credential.
 
 | Symptom | Almost always |
 | --- | --- |
-| The feed ran before the mapping existed | It was created active. Fix the mapping, reset fingerprints and sync ([feed.md](references/feed.md) Step 6); a field whose type froze wrong needs Luigi's Box to re-type it — say so. |
+| The feed ran before the mapping existed | It was created active. Fix the mapping, wait a minute, reset fingerprints and sync ([feed.md](references/feed.md) Step 6); a field whose type froze wrong needs Luigi's Box to re-type it — say so. |
 | A price filter returns nothing, a price facet is a list of values, "sort by price" puts 9.90 before 10.00 | The price is text. A mapping conversion — [mapping.md](references/mapping.md). |
 | Far fewer objects than records | Records without identity, or rejected — the run's counters and `error_message` ([feed.md](references/feed.md) Step 5). |
 | Objects present, a field empty | The mapping's source key does not match the export — [verify.md](references/verify.md), *Two faults that look alike*. |
 | A second catalog for the same language | Step 1 was skipped. Delete the twin before anything points at it; deleting a catalog deletes its channels and content. |
 | Search returns nothing though the catalog is full | Not provisioned yet, or the request names another channel or surface — [verify.md](references/verify.md) Step 5. |
 | The catalog's types and attributes come back empty after a `succeeded` run | Not provisioned yet: they are read from the search index provisioning creates. Check the load with Step 6's two checks instead. |
-| Provisioning runs for hours and never finishes | Content was loaded before the catalog was ready (Step 1). Ask Luigi's Box to check the catalog, then resend everything: [feed.md](references/feed.md) Step 6, *Forcing a full resend*; for the Content API, push every object again. |
+| Provisioning runs for hours and never finishes | Content was loaded before the catalog was ready (Step 1). Ask Luigi's Box to check the catalog, and for the Content API to let unchanged objects through, then resend everything: [feed.md](references/feed.md) Step 6, *Forcing a full resend*; for the Content API, push every object again. |
+
+More symptoms are in *Feed Troubleshooting*
+(<https://docs.luigisbox.ai/indexing/feeds/troubleshooting/>).
