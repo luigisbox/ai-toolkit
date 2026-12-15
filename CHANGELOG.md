@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+- `catalog`: spot a feed run that read nothing, and delete the objects a misspelt `catalog_type` left
+  behind; wait a minute after a mapping change before resending; know that two feeds sharing ids
+  delete each other's objects, that a second mapping for a type rejects that type's Content API
+  pushes, and that an unchanged Content API object is skipped for up to 7 days after its last stored
+  push; and find the rest in *Feed Troubleshooting*.
+
 ## 0.1.1
 
 - `business-rules`: keep products out of recommendations with one ban rule, leaving search alone.

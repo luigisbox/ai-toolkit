@@ -223,15 +223,16 @@ where a `"price"` that arrived as text is caught.
 
 | You want to | Do | Then |
 | --- | --- | --- |
-| Change the mapping | [mapping](mapping.md) | **Reset fingerprints and sync** — see below. A mapping change alone reaches only records whose bytes change. |
+| Change the mapping | [mapping](mapping.md) | Wait a minute, then **reset fingerprints and sync** — see below. A mapping change alone reaches only records whose bytes change. |
 | Point the feed at a new URL | `PATCH` `url` with `If-Match` | Reset fingerprints. The feed keeps its id and its fingerprints, which now describe a different file. |
 | Pause the feed | `PATCH` `active: false` with `If-Match` | Its history stays; nothing is deleted from the catalog. |
 | Remove the feed | `DELETE …/sources/feeds/<feed_id>` with `If-Match` | This deactivates it. Its content stays in the catalog; removing that is a [Content API](content-api.md) delete. |
 
 **Forcing a full resend.** Between runs Luigi's Box remembers which records it has already seen,
 so an unchanged record is not re-sent. That is what makes a minute-by-minute check cheap, and it is
-why a mapping change does not reshape records that did not change. To push everything through
-again, while no run of the feed is in progress (`processing: false` in its `/sync-status`):
+why a mapping change does not reshape records that did not change. After a mapping change, wait a
+minute for it to apply. Then, to push everything through again, while no run of the feed is in
+progress (`processing: false` in its `/sync-status`):
 
 ```bash
 curl -s -X POST "${H[@]}" "$API/catalog/v1/$CAT/sources/feeds/<feed_id>/fingerprints/reset"
@@ -264,14 +265,19 @@ No secret, no token — ids only.
 
 | Symptom | Almost always |
 | --- | --- |
-| The feed ran before the mapping existed | `active` was left at its default. Fix the mapping, then reset fingerprints and sync; a field whose type was frozen wrong needs Luigi's Box to re-type it — say so. |
+| The feed ran before the mapping existed | `active` was left at its default. Fix the mapping, wait a minute, then reset fingerprints and sync; a field whose type was frozen wrong needs Luigi's Box to re-type it — say so. |
 | `failed` / `delete_threshold` on the first real run after a change | The run would have removed more than the threshold's share of the catalog. That is what a truncated export, a wrong `item_tag` or a wrong `identity_field` looks like. **Do not raise the threshold to push it through** — confirm the file is complete first. |
 | `partial`, and `error_message` says records were rejected | Type conflict or a required field missing. The reasons are in the message; the fix is a mapping rule — [mapping](mapping.md) *What the ingest rejects*. |
+| `succeeded`, `items_scanned` 0 | The settings match a file with no records — an empty export, or a file whose record element cannot be identified. Fix the file; or fix `item_tag` or `json_path` and trigger a sync — while the file's `ETag` or `Last-Modified` stays the same, scheduled runs skip it. |
+| A second object type appears beside `product`, or every record is rejected for a missing title | A misspelt `catalog_type` (`products`). It is part of each object's id (`products/<id>`). `PATCH` the feed's `catalog_type` with `If-Match`, then reset its fingerprints and sync as in Step 6 — without the reset, the run counts every `products/…` object as removed and fails with `delete_threshold`. Objects already stored as `products` stay after the fix: delete every `products/<id>`, the feed's own ids, with a [Content API](content-api.md) delete, `"@type": "products"`. |
 | `skipped` / `not_modified` although the file changed | The customer's `ETag` or `Last-Modified` does not change with the content. Hosting fix. |
 | The second run re-sends everything | A first run that failed left nothing remembered. Normal once. |
-| Two feeds of the same type, objects flickering between two versions | Their identity sets overlap, so each feed's run overwrites the other's copy of those objects. Identity sets of same-type feeds must be disjoint — or merge the files. |
+| Two feeds of the same type, objects flickering between two versions or disappearing | Their identity sets overlap: whichever feed changed an object last overwrites the other's copy, and an object one feed drops is deleted though the other still lists it. Identity sets of same-type feeds must be disjoint — or merge the files. |
 | The product feed shows no new runs while another feed on the catalog fails | Fix the failing feed first, then trigger a sync and read both feeds' history. |
 | Category feed configured, `@category` on products never resolves | The product's reference must be the category's full `@id` — `category/shoes`, not `shoes`. A mapping rule: `"category_id": "+@category \| prefix('category/')"`. |
+
+More symptoms are in *Feed Troubleshooting*
+(<https://docs.luigisbox.ai/indexing/feeds/troubleshooting/>).
 
 A [worked example](worked-example.md) walks one realistically shaped (invented) XML export through every step
 above — the identity table, a lossy variant export, twins, and the scalar-or-list category field.
