@@ -1,13 +1,14 @@
 ---
 name: access
 description: >
-  Sign in to Luigi's Box AI as the user and get a short-lived API token for one call — creating a
-  catalog or channel, registering a feed, writing a mapping, pushing products, reading what a catalog
-  holds — and know which permission each call needs and what a 401, 403 or 404 means. Uses luigisbox
-  (OAuth authorization code + PKCE, then a token per service); tokens never leave the process that
-  uses them. USE FOR: "get a Luigi's Box token", "which token do I need", "401 Audience doesn't
-  match", "403 Insufficient permissions", "404 from the Content API", "where do I find my catalog id",
-  "luigisbox", and as the first step of the catalog skill.
+  Sign in to Luigi's Box AI as the user, create their organization when they have none, and get a
+  short-lived API token for one call — creating a catalog or channel, registering a feed, writing a
+  mapping, pushing products, reading what a catalog holds — and know which permission each call needs
+  and what a 401, 403 or 404 means. Uses luigisbox (OAuth authorization code + PKCE, then a token per
+  service); tokens never leave the process that uses them. USE FOR: "get a Luigi's Box token", "which
+  token do I need", "401 Audience doesn't match", "403 Insufficient permissions", "404 from the Content
+  API", "where do I find my catalog id", "we have no organization yet", "luigisbox", and as the first
+  step of the catalog skill.
 ---
 
 # Access
@@ -41,7 +42,7 @@ Never ask the user to paste a token or a password into the conversation instead.
 
 | Credential | When | Where it runs |
 | --- | --- | --- |
-| **The user, signed in** (`luigisbox`) | The person you work for has a Luigi's Box AI account with access to the organization | Their own computer, as above |
+| **The user, signed in** (`luigisbox`) | The person you work for has a Luigi's Box AI account | Their own computer, as above |
 | **A server credential** (OAuth client id + secret, `client_credentials`; *Server-to-server tokens* in the docs) | The customer already has one and runs the calls from their own systems | Their infrastructure, never a file you write |
 
 ## Step 1 — Run luigisbox and check this machine
@@ -57,7 +58,7 @@ Wherever these skills write `luigisbox`, run `sh <this skill's folder>/bin/luigi
 full path, since each command may start in a fresh shell. On Windows, run it from Git Bash, the shell
 Claude Code uses there.
 
-Then check that a sign-in can complete here, with the customer's zone if you know it (Step 2):
+Then check that a sign-in can complete here, in the customer's zone (Step 2):
 
 ```bash
 luigisbox auth check --zone eu1
@@ -72,14 +73,16 @@ luigisbox auth check --zone eu1
 | `FAIL` — cannot listen on 127.0.0.1 | Something on this machine blocks local connections. Tell the user; do not work around it. |
 
 A `No such file or directory` means the path to this skill's folder is wrong, never a failed check.
-Never write a stand-in for `luigisbox`. When its output feeds a shell — `$(luigisbox auth token)` — only the token is printed, so the
-substitution is safe.
+Never write a stand-in for `luigisbox`. When its output feeds a shell —
+`$(luigisbox auth token --zone eu1 …)` — only the token is printed, so the substitution is safe.
 
-## Step 2 — The zone (BLOCKING)
+## Step 2 — The zone
 
-The zone is where the customer's account lives — `eu1` in every example here. It comes from the
-customer's account, and it is the third segment of a publishable key (`pub_live_eu1_…`). Pass it as
-`--zone` or `$LBX_ZONE`. If you cannot tell, ask.
+The zone is where the customer's account lives: `eu1`, unless the customer's account names another
+one. It is also the third segment of a publishable key (`pub_live_eu1_…`). Pass it as `--zone` to every
+`luigisbox auth` command, as the examples do: each command may start in a fresh shell, where an
+exported `$LBX_ZONE` is gone. The same holds for the variables the examples use (`API`, `H`, `CAT`,
+…): define the ones a command uses in that command.
 
 `luigisbox` knows each zone's public sign-in client. A zone it does not know stops with
 `no public OAuth client known`: ask Luigi's Box for that zone's client id (`lbk_live_pub_<zone>_…`, not
@@ -90,8 +93,8 @@ The organization and catalog ids you can read once signed in (Step 4).
 ## Step 3 — Sign in, then mint a token per call
 
 ```bash
-luigisbox auth login            # once: opens the browser, or prints the link with --no-browser
-luigisbox auth status           # is there a session for this zone
+luigisbox auth login --zone eu1  # once: opens the browser, or prints the link with --no-browser
+luigisbox auth status --zone eu1 # is there a session for this zone
 ```
 
 **The first sign-in waits for the user**, up to five minutes, while they sign in in the browser. Give
@@ -105,13 +108,13 @@ to:
 
 ```bash
 API=https://api.eu1.luigisbox.ai
-H=(-H "Authorization: Bearer $(luigisbox auth token --audience catalog)" -H 'Content-Type: application/json')
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)" -H 'Content-Type: application/json')
 ```
 
 | You want to | `--audience` |
 | --- | --- |
 | Create or read an organization's catalogs, channels and surfaces | `platform` |
-| Register a feed, trigger a sync, read run history; write a mapping; read a catalog's types and attributes | `catalog` |
+| Register a feed, trigger a sync, read run history; write a mapping; read a catalog's types and attributes; provision a catalog | `catalog` |
 | Read one object's change history | `ledger` |
 
 **Content indexing and discovery accept only a pre-authorized token**: one that names, when it is
@@ -120,11 +123,11 @@ minted, the permissions it is for (`--scope`) and the catalog or channel they ap
 
 ```bash
 # push, patch or delete products in one catalog
-luigisbox auth token --audience index --scope indexer:catalog:index --scope indexer:catalog:delete \
+luigisbox auth token --zone eu1 --audience index --scope indexer:catalog:index --scope indexer:catalog:delete \
   --resource catalog:<catalog id>
 
 # search one channel without a browser
-luigisbox auth token --audience discovery --scope discovery:search:read --resource channel:<channel id>
+luigisbox auth token --zone eu1 --audience discovery --scope discovery:search:read --resource channel:<channel id>
 ```
 
 | Service | Permission | Allows | On |
@@ -160,7 +163,7 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
   write them into a file, a log, a report or a message, and do not put them on a command line
   another user's process can read.
 - The session (a refresh token) is kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
-  only. `luigisbox auth logout` forgets it; signing out in the Control Hub ends it everywhere. Never copy
+  only. `luigisbox auth logout --zone eu1` forgets it; signing out in the Control Hub ends it everywhere. Never copy
   that file.
 - **Never call the API as a shopper's browser from outside one**: no forged `Origin`, no token minted
   from a publishable key outside a page.
@@ -170,13 +173,28 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
 One call returns every organization, catalog, channel and surface the signed-in user can reach:
 
 ```bash
-curl -sG -H "Authorization: Bearer $(luigisbox auth token --audience platform)" \
+curl -sG -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   "$API/platform/v1/me/entitlements" -d size=1000
 ```
 
 `lbo_…` is an organization, `lbc_…` a catalog, `lbn_…` a channel, `lbs_…` a surface. **A channel id
 is not a catalog id**: a channel is a view over a catalog, and one catalog can serve several channels.
-An empty list means the account holds no grants yet — ask Luigi's Box.
+
+**No organization in the list** means the user belongs to none yet. Ask whether their company already
+has one: if it does, its admin gives them access. If not, name it after the shop's web address
+(`example.com`), confirm that with the user — an organization cannot be deleted, only renamed — and
+create it; the user becomes its owner
+(*Organizations*, <https://docs.luigisbox.ai/platform/account-structure/#organizations>):
+
+```bash
+curl -s --connect-timeout 10 --max-time 60 -X POST \
+  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+  -H 'Content-Type: application/json' "$API/platform/v1/organizations" -d '{"name": "example.com"}'
+```
+
+The response carries its id (`lbo_…`). Every call creates one: after a timeout, read the list above
+again before retrying. A `422` with `quota_reached` means the user already owns as many organizations
+as one person may: read the list again and use one of them.
 
 ## Step 5 — Read the error, do not retry it
 
@@ -184,7 +202,7 @@ An empty list means the account holds no grants yet — ask Luigi's Box.
 | --- | --- | --- |
 | `401` with `Audience doesn't match` | The token is valid **for another service** | Mint one for the right `--audience`. Nothing else is wrong. |
 | `401` or `400` from `/oauth/token` while signing in | The client id is wrong for this zone | Quote the body; the zone's client is Luigi's Box's to provide |
-| `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response, and name the operation you attempted — the message does not say which permission is missing. |
+| `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response, and name the operation you attempted — the message does not say which permission is missing. On an organization's catalog, channel or campaign, the organization's admin can give access. |
 | `403` with `WWW-Authenticate: Bearer error="insufficient_scope"` | The token's `--scope` leaves out the permission this call needs | Mint it again with that scope |
 | `404` from the Content API or discovery on a catalog you know exists | The token is not pre-authorized for it | Mint it with `--scope` and `--resource` (Step 3) |
 | `404` elsewhere on a catalog you know exists | The user holds no grant on it at all, so it is hidden | Same as `403`: quote it, ask |
@@ -212,6 +230,6 @@ whether it can write without probing again.
 | The browser signs in and `luigisbox` waits forever | The callback went to a different machine: you are not where the browser is. |
 | Every catalog call is `401` and the token looks fine | Wrong `--audience`. |
 | Every Content API call is `404` | The token is not pre-authorized: `--scope indexer:catalog:index --resource catalog:<id>`. |
-| `GET` works and every `POST` is `403` | A read-only account. Not a bug; quote the permission the message names. |
+| `GET` works and every `POST` is `403` | A read-only account. Not a bug; quote the response and the operation — the organization's admin can give access. |
 | The catalog id "does not exist" | It is a channel id. `lbn_…` is a channel, `lbc_…` is a catalog. |
 | `luigisbox auth token` signs in again on every call | The cache directory is not writable, or `$LBX_AUTH_CACHE_DIR` points somewhere cleaned between calls. |

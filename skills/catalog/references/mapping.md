@@ -18,7 +18,7 @@ Source of truth for the contract: *Indexing → Field mapping* in the Luigi's Bo
 ```bash
 API=https://api.eu1.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --audience catalog)" -H 'Content-Type: application/json')
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)" -H 'Content-Type: application/json')
 ```
 
 ---

@@ -3,11 +3,12 @@ name: catalog
 description: >
   Set up a Luigi's Box AI catalog end to end — create the catalog for a language, get products,
   categories and brands into it by feed or by Content API push, map the source fields, check what
-  actually arrived, add the storefront's channel, and get it provisioned so search can serve it.
-  USE FOR: "set up Luigi's Box", "create a catalog", "import our product feed", "here is our feed
-  URL", "push products over the API", "set up the mapping", "did the feed run", "the catalog is
-  empty", "the price is text", "is the catalog ready for search", or any first setup of a
-  Luigi's Box AI catalog.
+  actually arrived, add the storefront's channel, and provision it so search can serve it.
+  USE FOR: "set up Luigi's Box", "set up Luigi's Box search for example.com", "create a catalog",
+  "import our product feed", "here is our feed URL", "push products over the API", "set up the
+  mapping", "did the feed run", "the catalog is empty", "the price is text", "is the catalog ready for
+  search", "provision the catalog", "provisioning is stuck", or any first setup of a Luigi's Box AI
+  catalog.
 ---
 
 # Catalog
@@ -32,6 +33,9 @@ Source of truth for every contract: the Luigi's Box AI documentation, *Account s
 API=https://api.eu1.luigisbox.ai
 ```
 
+The examples use variables (`API`, `H`, `CAT`, …) for brevity; each command may start in a fresh
+shell, so define the ones it uses in the command you run ([`access` Step 2](../access/SKILL.md#step-2--the-zone)).
+
 ---
 
 ## Step 1 — Find or create the catalog
@@ -40,15 +44,16 @@ Read what the user can reach first ([`access` Step 4](../access/SKILL.md#step-4-
 **One catalog per language**: a shop in German and Czech is two catalogs, and a catalog that already
 exists for the language is the one to use. Never create a twin.
 
-The organization is created by Luigi's Box when the account is opened. Creating a catalog in it needs
-`platform:catalog:create` on that organization:
+The catalog goes in the user's organization (`access` Step 4 says what to do when they have none).
+Creating it needs `platform:catalog:create` on that organization:
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --audience platform)" \
+curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
-    "language": "de"
+    "language": "de",
+    "seed_surface_templates": ["lbs_recommender_autocomplete_popup"]
   }'
 ```
 
@@ -56,12 +61,13 @@ curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --audience plat
 | --- | --- |
 | `name` | Name the site and the language, so it stays unambiguous when there are several |
 | `language` | `de`, or `de-AT` with a region, never `de_DE`; the supported languages and errors are in *Catalogs* (<https://docs.luigisbox.ai/platform/account-structure/#catalogs>). It decides how text matches, so pick the language the content is written in, not the country it ships to. |
+| `seed_surface_templates` | Only when the shop has search: adds the autocomplete panel shown before the shopper types (<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Only catalog creation gives it a working configuration; for a catalog created without it, ask Luigi's Box. |
 
-The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 7) and
-already has one search surface, `lbs_search_default`.
+The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 8) and
+already has its search surface, `lbs_search_default`.
 
-A `403` here means the account cannot create catalogs: ask Luigi's Box to create it, or to grant the
-permission. Do not look for a way around it.
+A `403` here means the user is not an editor of that organization: ask the organization's admin for
+access. Do not look for a way around it.
 
 **Then wait five minutes before loading anything.** A new catalog takes a few minutes to get ready for
 content. Anything loaded sooner never reaches search, and provisioning cannot add it later.
@@ -112,25 +118,30 @@ fixes its type for the catalog.
 
 ## Step 6 — Check the load
 
-A `succeeded` run and a `202` are claims about delivery, not correctness. Before provisioning, two
-checks are possible, and both must pass:
+A `succeeded` run and a `202` are claims about delivery, not correctness. Before provisioning, check:
 
 - **The run's counters** — every record sent, none without identity, none rejected:
   [references/feed.md](references/feed.md) Step 5 (for the Content API, each response's
-  `rejected_objects`).
+  `rejected_objects`). Fix what the mapping causes. Records only the customer can fix at the source do
+  not hold provisioning up: list them under *Open with the customer*.
 - **One object end to end** — its history shows your change `acked`, under the `@id` you expect:
   [references/verify.md](references/verify.md) Step 4.
+- **Types, field types and values** — [references/verify.md](references/verify.md) Steps 1–3. A wrong
+  type or an empty field is a [mapping](references/mapping.md) fix, a minute's wait and a resend.
+- **The type counts reach what was accepted** — the records sent, less those rejected (records without
+  identity are never sent). Indexing trails the load, so read them twice a few minutes apart. Short and no longer
+  growing means the content arrived before the catalog was ready (Step 1), and provisioning would wait
+  on it for hours: resend everything ([feed.md](references/feed.md) Step 6, *Forcing a full resend*; on
+  the Content API, ask Luigi's Box to reshape them sooner, then push every object again) and check
+  again.
 
-The catalog's types, field types and values cannot be read yet: they come from the search index that
-provisioning creates, and before it the metadata endpoints answer with empty lists. They are Step 8.
-
-## Step 7 — The storefront's channel, and provisioning
+## Step 7 — The storefront's channel
 
 **A channel** is where search is served from — one per storefront, a view over the catalog. Create one
 named after the storefront, unless one exists for it already (needs `platform:channel:create`):
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --audience platform)" \
+curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/channels" \
   -d '{"catalog_id": "<lbc_…>", "name": "shop.example.com"}'
 ```
@@ -140,23 +151,55 @@ before retrying. A channel can rename fields per market (`attribute_aliases`) an
 (`visibility_filter`); both are checked against the catalog's search index, so set them only after
 Step 8.
 
-**Provisioning** sets up search over what the catalog holds, and Luigi's Box does it. Once Step 6
-passes, tell Luigi's Box the catalog is ready, then watch its `status`:
+## Step 8 — Provision, then verify what search will serve
+
+**Provisioning** prepares what the catalog holds for search; you start it and follow its run. The
+contract is *Provisioning a catalog* (<https://docs.luigisbox.ai/platform/provisioning/>). Read the
+catalog's `status` first:
 
 ```bash
-curl -s -H "Authorization: Bearer $(luigisbox auth token --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
+curl -s -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
 ```
 
-`not_provisioned` → `provisioned`, and it stays `provisioned`. It is not the feeds' sync status.
+**`provisioned` — do not start another run.** Content loaded later reaches search without one, and a run
+can undo settings Luigi's Box made for this catalog. Go straight to the verification below.
+**`not_provisioned`** — once Step 6 passes, start it (needs `platform:catalog:write` on the catalog). Read
+the status again before every later start, retries included: a run that just ended may have provisioned
+it.
 
-## Step 8 — Verify what search will serve
+```bash
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)")
+curl -s -i --connect-timeout 10 --max-time 60 -X POST "${H[@]}" "$API/catalog/v1/<lbc_…>/provision"
+curl -s --connect-timeout 10 --max-time 60 "${H[@]}" "$API/catalog/v1/<lbc_…>/provision-runs/<lbpr_…>"  # every few minutes
+```
 
-Once the catalog is `provisioned`, read it back — the types and their counts, every field's type, the
-values in the fields search will filter on, and the channel serving it:
-[references/verify.md](references/verify.md) Steps 1–3 and 5. Do not report the catalog as set up
-until this passes. A field with the wrong type is a [mapping](references/mapping.md) fix, a minute's
-wait and a resend; the search index is refilled by the resend. On the Content API an unchanged object is
-skipped for up to 7 days after its last stored push ([mapping](references/mapping.md), *Changing a mapping that exists*).
+Write the run's `lbpr_…` id in the notes file. A small catalog takes minutes; a large one, or a busy
+hour, can take hours. Do not hold the session for it: tell the user to come back and ask to check the
+catalog's provisioning, and in that session continue from the newest run (`GET …/provision-runs`,
+newest first).
+
+| Answer | Do |
+| --- | --- |
+| `202`, the run `running` | Follow it until `succeeded` or `failed` |
+| `409` `catalog_holds_no_objects` | Nothing is indexed yet: Steps 5 and 6 first |
+| `409` `provision_run_running` | Follow the run `exception_details.provision_run_id` names. When it names none, read the status: `provisioned` — verify below; otherwise start again |
+| `503` | Start again in a minute. Still `503` after three tries over a quarter of an hour: report the catalog id and the response's `request_id` to Luigi's Box |
+| `403` | Compare the catalog id with `access` Step 4; if it is right, the user is not an editor of the organization: ask its admin for access |
+| `500` | Stop, and report the catalog id and the response's `request_id` to Luigi's Box |
+| The run `succeeded` | The catalog reads `provisioned`; verify below |
+| The run `failed`, `status_reason` `timeout` | Step 6's type counts; short and no longer growing: resend as Step 6 says, and wait until they match. Then start once more |
+| The run `failed` for another reason | Start once more |
+| A second run failed since the last load or fix (the notes, or the run list) | Report the catalog id and both runs' `lbpr_…` ids to Luigi's Box |
+| The run still `running` after hours | Normal for a large catalog: wait, and do not start another. Type counts short and no longer growing: resend as Step 6 says; the run picks it up. Still `running` more than thirteen hours after its `started_at`: report the catalog id and the run's `lbpr_…` id to Luigi's Box, who can end it |
+
+`provisioned` is not the feeds' sync status, and once there a catalog stays `provisioned`.
+
+**Then verify.** Once the catalog is `provisioned`, search the channel for a product you loaded:
+[references/verify.md](references/verify.md) Step 5. Do not report the catalog as set up until
+this passes. A field with the wrong type is a [mapping](references/mapping.md) fix, a minute's wait and
+a resend; the search index is refilled by the resend. On the Content API an unchanged object is skipped
+for up to 7 days after its last stored push ([mapping](references/mapping.md), *Changing a mapping that
+exists*).
 
 Then the catalog is ready for the storefront integration. A publishable key for the storefront —
 bound to the channel and the origins it is served from — also comes from Luigi's Box.
@@ -170,6 +213,7 @@ Keep a notes file next to the work, appended as you go:
 Organization <lbo_…> · channel <lbn_…> (<storefront>) · status <not_provisioned|provisioned>
 Product feed: feed_id <id> · mapping_id <id> · identity_field <field> (<n>/<n> distinct, 0 blank)
 Categories: feed_id <id> | none — asked <date> · Brands: …
+Provisioning: one line per run — <lbpr_…> <running|succeeded|failed> [<status_reason>] <started_at>
 Verified <date>: types and counts, field types, availability values, object traced (<@id>)
 Open with the customer: <what only they can decide or fix>
 ```
@@ -188,8 +232,8 @@ Ids only — no token, no feed URL that carries a credential.
 | Objects present, a field empty | The mapping's source key does not match the export — [verify.md](references/verify.md), *Two faults that look alike*. |
 | A second catalog for the same language | Step 1 was skipped. Delete the twin before anything points at it; deleting a catalog deletes its channels and content. |
 | Search returns nothing though the catalog is full | Not provisioned yet, or the request names another channel or surface — [verify.md](references/verify.md) Step 5. |
-| The catalog's types and attributes come back empty after a `succeeded` run | Not provisioned yet: they are read from the search index provisioning creates. Check the load with Step 6's two checks instead. |
-| Provisioning runs for hours and never finishes | Content was loaded before the catalog was ready (Step 1). Ask Luigi's Box to check the catalog, and for the Content API to let unchanged objects through, then resend everything: [feed.md](references/feed.md) Step 6, *Forcing a full resend*; for the Content API, push every object again. |
+| The type counts stay empty, or short of the accepted records, after a `succeeded` feed run | Content was loaded before the catalog was ready (Step 1) and never reached search: resend as Step 6 says. |
+| Provisioning runs for hours | Usually a large catalog — Step 8's table. |
 
 More symptoms are in *Feed Troubleshooting*
 (<https://docs.luigisbox.ai/indexing/feeds/troubleshooting/>).

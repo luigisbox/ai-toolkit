@@ -150,8 +150,8 @@ Do this before writing the list. The field mapping (<https://docs.luigisbox.ai/i
 runs on every record as it arrives and can rename, cast (`to_f`, `to_i`, `to_bool`, `to_date`),
 substitute values (`translate`), split strings (`split_by_separator`), fill gaps (defaults),
 normalise shapes (`|< to_array`) and turn nested name/value parameter lists into fields. Anything
-on that list is a mapping change: dry-run it with the `/mappings/validate` endpoint, or hand it to
-your Luigi's Box implementation contact. It does not go in the export list.
+on that list is a mapping change: dry-run it with the `/mappings/validate` endpoint and save it
+([mapping.md](mapping.md)). It does not go in the export list.
 
 What the mapping cannot do: parse a `Label:Value,Label:Value` string into fields, invent a value
 that exists nowhere in the record (a real stock status, a creation date, a shared variant id), add
