@@ -106,7 +106,9 @@ that may come back, prefer `availability: 0` over a delete.
 
 Objects pushed here go through the same [mapping](mapping.md) as feed records, resolved by
 `@type`, so the customer can push its own names and shapes and let the mapping rename and convert.
-With no mapping for the type, objects are stored as sent. Unlike a feed, there is no
+With no mapping for the type, objects are stored as sent; with more than one, every object of the type
+is rejected with `mapping_failed`. After a mapping change, an unchanged object is skipped for up to 7 days after its last stored push —
+[mapping](mapping.md), *Changing a mapping that exists*. Unlike a feed, there is no
 `identity_field`: the payload must already carry `@id` and `@type`, or the mapping must produce them
 (`"product_id": "@id | prefix('product/')"`).
 
