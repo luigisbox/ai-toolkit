@@ -115,6 +115,7 @@ H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalo
 | --- | --- |
 | Create or read an organization's catalogs, channels and surfaces | `platform` |
 | Register a feed, trigger a sync, read run history; write a mapping; read a catalog's types and attributes; provision a catalog | `catalog` |
+| Read a channel's sessions with events and traffic per touchpoint (requires `analytics-lens:read`) | `analytics` |
 | Read one object's change history | `ledger` |
 
 **Content indexing and discovery accept only a pre-authorized token**: one that names, when it is
@@ -135,7 +136,7 @@ luigisbox auth token --zone eu1 --audience discovery --scope discovery:search:re
 | Content indexing | `indexer:catalog:index` | Writing objects | A catalog |
 | | `indexer:catalog:delete` | Deleting objects | A catalog |
 | Discovery | `discovery:search:read` | Search | A channel |
-| | `discovery:recommender:read` | Recommendations | A channel |
+| | `discovery:recommender:read` | Recommendations and the autocomplete popup | A channel |
 | | `discovery:collection:read` | Collection pages | A channel |
 | | `discovery:objects:read` | Object lookup | A channel |
 

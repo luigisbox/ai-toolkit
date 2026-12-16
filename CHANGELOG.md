@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- `access` lists the permissions for channel analytics and the autocomplete popup.
+
 ## 0.1.3
 
 - `access`: create the organization when the user has none.
