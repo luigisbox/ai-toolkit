@@ -10,7 +10,7 @@ They work with any storefront stack, and with any agent that reads [Agent Skills
 | Skill | Does |
 | --- | --- |
 | [`access`](skills/access/SKILL.md) | Signs you in with `luigisbox`, creates your organization if you have none, and gets the right token for each call; explains every 401, 403 and 404 |
-| [`catalog`](skills/catalog/SKILL.md) | Creates the catalog, registers feeds or pushes over the Content API, writes the field mapping, verifies what arrived, adds your storefront's channel and provisions the catalog |
+| [`catalog`](skills/catalog/SKILL.md) | Creates and provisions the catalog, imports products by feed or Content API, maps and verifies fields, and gets your storefront's channel and publishable key |
 | [`business-rules`](skills/business-rules/SKILL.md) | Keeps products out of your recommendations — a category, a brand or a group you mark — with one ban rule |
 
 Ask your agent something like *"set up our Luigi's Box catalog from this feed: https://…"* and it

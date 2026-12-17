@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- `catalog` gets the storefront's publishable key with your sign-in, reusing or updating an existing
+  key before creating one.
+
 ## 0.1.4
 
 - `access` lists the permissions for channel analytics and the autocomplete popup.
