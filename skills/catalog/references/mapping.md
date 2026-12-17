@@ -123,6 +123,9 @@ more exist: `@category` and `@brand` (typed references, `category/shoes`, `brand
 `@parent` (a category's immediate parent), `@group_id` and `@group_primary` (variants). Nothing else
 may start with `@`; an unknown `@` field is rejected.
 
+Before the first import, map products to `@category` and `@brand` and child categories to
+`@parent` where those links exist, so category and brand pages can find their products.
+
 Everything else is the customer's own attribute under the customer's own name. There is no schema to
 fit and no list to map onto — `color`, `sleeve_length`, `heel_height` are all fine as they are. What
 matters more than the name:
