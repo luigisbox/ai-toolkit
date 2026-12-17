@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- `access` and `catalog`: every create and the read that decides it have a time limit. After a
+  timed-out create, look for what it made before trying again, reading every page, and stop if that
+  read does not answer; a catalog status read that times out decides nothing.
+
 ## 0.1.5
 
 - `catalog` gets the storefront's publishable key with your sign-in, reusing or updating an existing
