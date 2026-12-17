@@ -172,15 +172,20 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
 
 ## Step 4 — What can this user reach?
 
-One call returns every organization, catalog, channel and surface the signed-in user can reach:
+This lists every organization, catalog, channel and surface the signed-in user can reach, a page of
+organizations at a time. Read the next page (`-d page=2`, …) until you have `total` of them.
 
 ```bash
-curl -sG -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
-  "$API/platform/v1/me/entitlements" -d size=1000
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+  "$API/platform/v1/me/entitlements" -d size=1000 -d page=1
 ```
 
 `lbo_…` is an organization, `lbc_…` a catalog, `lbn_…` a channel, `lbs_…` a surface. **A channel id
 is not a catalog id**: a channel is a view over a catalog, and one catalog can serve several channels.
+
+A read that times out says nothing about what the user has: read it again before creating anything,
+and stop and tell the user if it still does not answer after three tries. An error response goes by
+Step 5.
 
 **No organization in the list** means the user belongs to none yet. Ask whether their company already
 has one: if it does, its admin gives them access. If not, name it after the shop's web address
@@ -194,9 +199,10 @@ curl -s --connect-timeout 10 --max-time 60 -X POST \
   -H 'Content-Type: application/json' "$API/platform/v1/organizations" -d '{"name": "example.com"}'
 ```
 
-The response carries its id (`lbo_…`). Every call creates one: after a timeout, read the list above
-again before retrying. A `422` with `quota_reached` means the user already owns as many organizations
-as one person may: read the list again and use one of them.
+The response carries its id (`lbo_…`). Every call creates one: after a timeout, read every page of
+the list above again before retrying, and stop and tell the user if that read does not answer. A
+`422` with `quota_reached` means the user already owns as many organizations as one person may: read
+the list again and use one of them.
 
 ## Step 5 — Read the error, do not retry it
 

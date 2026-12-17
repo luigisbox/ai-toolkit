@@ -50,7 +50,7 @@ The catalog goes in the user's organization (`access` Step 4 says what to do whe
 Creating it needs `platform:catalog:create` on that organization:
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
@@ -66,10 +66,17 @@ curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --au
 | `seed_surface_templates` | Only when the shop has search: adds the autocomplete panel shown before the shopper types (<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Only catalog creation gives it a working configuration; for a catalog created without it, ask Luigi's Box. |
 
 The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 8) and
-already has its search surface, `lbs_search_default`.
+already has its search surface, `lbs_search_default`. A `403` on the create means the user is not an editor of that organization: ask the organization's
+admin for access. Do not look for a way around it.
 
-A `403` here means the user is not an editor of that organization: ask the organization's admin for
-access. Do not look for a way around it.
+Every call creates a new catalog: after a timeout, wait a minute, then look for it by name in that
+organization before retrying, reading every page (`page=2`, … until `total`). If that read times out
+or returns an error too, stop and tell the user rather than create another.
+
+```bash
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+  "$API/platform/v1/catalogs" -d 'organization_id=<lbo_…>' -d size=100 -d page=1
+```
 
 **Then wait five minutes before loading anything.** A new catalog takes a few minutes to get ready for
 content. Anything loaded sooner never reaches search, and provisioning cannot add it later.
@@ -143,13 +150,14 @@ A `succeeded` run and a `202` are claims about delivery, not correctness. Before
 named after the storefront, unless one exists for it already (needs `platform:channel:create`):
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/channels" \
   -d '{"catalog_id": "<lbc_…>", "name": "shop.example.com"}'
 ```
 
-Every call creates a new channel: after a timeout, list `GET $API/platform/v1/channels?catalog_id=<lbc_…>`
-before retrying. A channel can rename fields per market (`attribute_aliases`) and hide objects
+Every call creates a new channel: after a timeout, list the catalog's channels before retrying, with
+the same time limits and every page (`GET $API/platform/v1/channels?catalog_id=<lbc_…>&size=100`). If
+that read times out or returns an error too, stop and tell the user rather than create another. A channel can rename fields per market (`attribute_aliases`) and hide objects
 (`visibility_filter`); both are checked against the catalog's search index, so set them only after
 Step 8.
 
@@ -160,14 +168,15 @@ contract is *Provisioning a catalog* (<https://docs.luigisbox.ai/platform/provis
 catalog's `status` first:
 
 ```bash
-curl -s -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
+curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
 ```
 
 **`provisioned` — do not start another run.** Content loaded later reaches search without one, and a run
 can undo settings Luigi's Box made for this catalog. Go straight to the verification below.
 **`not_provisioned`** — once Step 6 passes, start it (needs `platform:catalog:write` on the catalog). Read
 the status again before every later start, retries included: a run that just ended may have provisioned
-it.
+it. A read that times out decides nothing: read it again, and start no run until it answers. Still no
+answer after three tries over a quarter of an hour: report the catalog id to Luigi's Box.
 
 ```bash
 H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)")
