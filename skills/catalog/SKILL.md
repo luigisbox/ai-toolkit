@@ -3,19 +3,21 @@ name: catalog
 description: >
   Set up a Luigi's Box AI catalog end to end — create the catalog for a language, get products,
   categories and brands into it by feed or by Content API push, map the source fields, check what
-  actually arrived, add the storefront's channel, and provision it so search can serve it.
+  actually arrived, add the storefront's channel, provision the catalog for search and get the
+  storefront's publishable key.
   USE FOR: "set up Luigi's Box", "set up Luigi's Box search for example.com", "create a catalog",
   "import our product feed", "here is our feed URL", "push products over the API", "set up the
   mapping", "did the feed run", "the catalog is empty", "the price is text", "is the catalog ready for
-  search", "provision the catalog", "provisioning is stuck", or any first setup of a Luigi's Box AI
-  catalog.
+  search", "provision the catalog", "provisioning is stuck", "get me a publishable key", or any
+  first setup of a Luigi's Box AI catalog.
 ---
 
 # Catalog
 
 A Luigi's Box AI catalog is one language's set of objects — products, categories, brands, articles —
-with its own settings. This skill takes a customer from nothing to a catalog with correct content in
-it that search can serve, in the order where each step's mistakes are cheapest to undo.
+with its own settings. This skill takes you from an empty catalog to searchable content. If you
+already have the storefront's channel, get its publishable key in
+[Step 9](#step-9--get-the-storefronts-publishable-key).
 
 Two decisions here are expensive to reverse, and an agent rarely gets a second chance at them: **which
 source field becomes each object's identity**, and **the type each field gets from the first value it
@@ -201,8 +203,61 @@ a resend; the search index is refilled by the resend. On the Content API an unch
 for up to 7 days after its last stored push ([mapping](references/mapping.md), *Changing a mapping that
 exists*).
 
-Then the catalog is ready for the storefront integration. A publishable key for the storefront —
-bound to the channel and the origins it is served from — also comes from Luigi's Box.
+## Step 9 — Get the storefront's publishable key
+
+For browser search, use the storefront's channel from Step 7. Collect the shop's exact HTTP or
+HTTPS origins (`scheme://host[:port]`, no credentials, path, query or fragment). Normalize each to
+its browser form with lowercase scheme and host, punycode for international names and compressed
+IPv6 in brackets. Drop the default port and trailing slash. For example,
+`https://Shop.example.com:443/` becomes `https://shop.example.com`.
+
+[List the live keys](https://docs.luigisbox.ai/authentication/browser-tokens/#managing-publishable-keys)
+on the auth host with the user's sign-in
+([`access` Step 3](../access/SKILL.md#step-3--sign-in-then-mint-a-token-per-call)).
+
+```bash
+(
+  KEYS='https://auth.eu1.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
+  unset TOKEN
+  TOKEN=$(luigisbox auth token --zone eu1 --audience https://api.eu1.luigisbox.ai) || exit 1
+  curl -sS -i --connect-timeout 10 --max-time 60 "$KEYS?environment=live" -H @- \
+    <<<"Authorization: Bearer $TOKEN"
+)
+```
+
+**Proceed only on `200` with a complete `items` list.** Compare the normalized shop origins and
+each key's `allowed_origins` as sets, ignoring order and duplicates. If a candidate has extra
+origins or its use is unclear, ask the user before any write.
+
+1. **Exact match** — reuse its `key`, preferring the one in your notes.
+2. **The storefront's key allows only a subset** — [add the missing origins](https://docs.luigisbox.ai/authentication/browser-tokens/#change-the-origins-a-key-allows).
+   Use `PATCH /v1/publishable-keys/<key>` on the auth host with the same authorization and timeouts.
+   Quote the current `version` in the header (`If-Match: "3"`). Send only `allowed_origins` in the
+   JSON body, including every old and new origin. It replaces the list.
+3. **No key for this storefront** — create one with the shop's full set of origins.
+
+```bash
+(
+  KEYS='https://auth.eu1.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
+  unset TOKEN
+  TOKEN=$(luigisbox auth token --zone eu1 --audience https://api.eu1.luigisbox.ai) || exit 1
+  curl -sS -i --connect-timeout 10 --max-time 60 -X POST "$KEYS" -H @- \
+    -H 'Content-Type: application/json' \
+    -d '{"environment":"live","allowed_origins":["https://shop.example.com"]}' \
+    <<<"Authorization: Bearer $TOKEN"
+)
+```
+
+Use the returned `key` in the storefront. Every successful `POST` creates a new key. After a stale
+version (`412`) or an uncertain write (timeout, lost response or `5xx`), list again and repeat the
+checks above with the latest version. If the result is still unclear, stop and report it.
+
+| Response | What to do |
+| --- | --- |
+| `401` · `The token is not for auth-service` | Wrong audience or a pre-authorized token. Mint one for the API root without `--resource`, as above. |
+| `403` · `The token does not hold …` | Ask the organization's admin for the named permission on this channel. |
+| `404` on create | Check the zone and the storefront's channel id from Step 7. |
+| `422` · `quota_reached` | The limit is 10 active keys per channel, live and test combined. Ask the owner to identify a suitable live key or free a slot. |
 
 ## Output
 
@@ -214,11 +269,12 @@ Organization <lbo_…> · channel <lbn_…> (<storefront>) · status <not_provis
 Product feed: feed_id <id> · mapping_id <id> · identity_field <field> (<n>/<n> distinct, 0 blank)
 Categories: feed_id <id> | none — asked <date> · Brands: …
 Provisioning: one line per run — <lbpr_…> <running|succeeded|failed> [<status_reason>] <started_at>
+Publishable key <pub_live_…> for <origins>
 Verified <date>: types and counts, field types, availability values, object traced (<@id>)
 Open with the customer: <what only they can decide or fix>
 ```
 
-Ids only — no token, no feed URL that carries a credential.
+The publishable key is public. Omit tokens and feed URLs that carry credentials.
 
 ---
 

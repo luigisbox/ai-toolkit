@@ -15,8 +15,8 @@ description: >
 
 Every Luigi's Box AI call that changes or reads the catalog side needs a token carrying a
 **person's** grants — the user you are working for, signed in as themselves — or the customer's own
-server credential. A storefront's publishable key reaches none of it: it serves search to shoppers
-and nothing else.
+server credential. A storefront's publishable key lets the browser read discovery results and send
+analytics events for one channel.
 
 The contract is *Authentication* in the Luigi's Box AI documentation
 (<https://docs.luigisbox.ai/authentication/overview/>); this is the procedure, and where it bites.
@@ -117,6 +117,7 @@ H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalo
 | Register a feed, trigger a sync, read run history; write a mapping; read a catalog's types and attributes; provision a catalog | `catalog` |
 | Read a channel's sessions with events and traffic per touchpoint (requires `analytics-lens:read`) | `analytics` |
 | Read one object's change history | `ledger` |
+| Manage a channel's [publishable keys](../catalog/SKILL.md#step-9--get-the-storefronts-publishable-key) on the auth host | `https://api.<zone>.luigisbox.ai` (API root, no `--resource`) |
 
 **Content indexing and discovery accept only a pre-authorized token**: one that names, when it is
 minted, the permissions it is for (`--scope`) and the catalog or channel they apply to
@@ -150,8 +151,8 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
    `redirect_uri` of `http://127.0.0.1:<any port>/`, an S256 `code_challenge` and a random `state`.
    No `scope`: what a token may do is the user's grants.
 2. **Exchange the code** at `POST https://auth.<zone>.luigisbox.ai/oauth/token` with
-   `grant_type=authorization_code`, the same `redirect_uri` and the `code_verifier`. The result is an
-   identity token with no access of its own, and a refresh token.
+   `grant_type=authorization_code`, the same `redirect_uri` and the `code_verifier`. The result is a
+   sign-in access token and a refresh token.
 3. **Exchange it per call (RFC 8693)** — `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`,
    `subject_token`, `subject_token_type` and `requested_token_type`
    `urn:ietf:params:oauth:token-type:access_token`, the `audience`, the client id, and for a
@@ -203,14 +204,14 @@ as one person may: read the list again and use one of them.
 | --- | --- | --- |
 | `401` with `Audience doesn't match` | The token is valid **for another service** | Mint one for the right `--audience`. Nothing else is wrong. |
 | `401` or `400` from `/oauth/token` while signing in | The client id is wrong for this zone | Quote the body; the zone's client is Luigi's Box's to provide |
-| `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response, and name the operation you attempted — the message does not say which permission is missing. On an organization's catalog, channel or campaign, the organization's admin can give access. |
+| `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response and name the operation you attempted. On an organization's catalog, channel or campaign, the organization's admin can give access. |
 | `403` with `WWW-Authenticate: Bearer error="insufficient_scope"` | The token's `--scope` leaves out the permission this call needs | Mint it again with that scope |
+| `403` with `Account is disabled` | The account is inactive | Stop and report the disabled account. |
 | `404` from the Content API or discovery on a catalog you know exists | The token is not pre-authorized for it | Mint it with `--scope` and `--resource` (Step 3) |
 | `404` elsewhere on a catalog you know exists | The user holds no grant on it at all, so it is hidden | Same as `403`: quote it, ask |
 
 Grants are per operation: reading feeds, writing them, triggering syncs, reading metadata, pushing
-and deleting objects are separate, and an account set up to read may not write. A `403` does not say
-which one is missing, so the operation you attempted is what to report. **Probe before you
+and deleting objects are separate, and an account set up to read may not write. **Probe before you
 plan** — one `GET` of the catalog's feeds tells you whether the user can read; the first `POST`
 whether they can write. Find out now, not after the mapping is written.
 
