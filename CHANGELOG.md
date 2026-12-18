@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- `catalog`: create the search surface with the catalog when the shop has search; a catalog without
+  search skips verification's search step; never call the Control Hub's own search.
+
 ## 0.1.6
 
 - `access` and `catalog`: every create and the read that decides it have a time limit. After a
