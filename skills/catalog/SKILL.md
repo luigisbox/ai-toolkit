@@ -55,7 +55,7 @@ curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(l
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
     "language": "de",
-    "seed_surface_templates": ["lbs_recommender_autocomplete_popup"]
+    "seed_surface_templates": ["lbs_search_default", "lbs_recommender_autocomplete_popup"]
   }'
 ```
 
@@ -63,11 +63,11 @@ curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(l
 | --- | --- |
 | `name` | Name the site and the language, so it stays unambiguous when there are several |
 | `language` | `de`, or `de-AT` with a region, never `de_DE`; the supported languages and errors are in *Catalogs* (<https://docs.luigisbox.ai/platform/account-structure/#catalogs>). It decides how text matches, so pick the language the content is written in, not the country it ships to. |
-| `seed_surface_templates` | Only when the shop has search: adds the autocomplete panel shown before the shopper types (<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Only catalog creation gives it a working configuration; for a catalog created without it, ask Luigi's Box. |
+| `seed_surface_templates` | Only when the shop has search: adds its search surface, `lbs_search_default` (<https://docs.luigisbox.ai/platform/account-structure/#surfaces>), and the autocomplete panel shown before the shopper types (<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Only catalog creation adds them with a configuration; for a catalog created without them, ask Luigi's Box. |
 
-The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 8) and
-already has its search surface, `lbs_search_default`. A `403` on the create means the user is not an editor of that organization: ask the organization's
-admin for access. Do not look for a way around it.
+The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 8). A `403`
+on the create means the user is not an editor of that organization: ask the organization's admin for
+access. Do not look for a way around it.
 
 Every call creates a new catalog: after a timeout, wait a minute, then look for it by name in that
 organization before retrying, reading every page (`page=2`, … until `total`). If that read times out
@@ -206,11 +206,11 @@ newest first).
 `provisioned` is not the feeds' sync status, and once there a catalog stays `provisioned`.
 
 **Then verify.** Once the catalog is `provisioned`, search the channel for a product you loaded:
-[references/verify.md](references/verify.md) Step 5. Do not report the catalog as set up until
-this passes. A field with the wrong type is a [mapping](references/mapping.md) fix, a minute's wait and
-a resend; the search index is refilled by the resend. On the Content API an unchanged object is skipped
-for up to 7 days after its last stored push ([mapping](references/mapping.md), *Changing a mapping that
-exists*).
+[references/verify.md](references/verify.md) Step 5. Do not report the catalog as set up until this
+passes; a catalog with no search surface stops at that page's Step 4. A field with the wrong type is
+a [mapping](references/mapping.md) fix, a minute's wait and a resend; the search index is refilled
+by the resend. On the Content API an unchanged object is skipped for up to 7 days after its last
+stored push ([mapping](references/mapping.md), *Changing a mapping that exists*).
 
 ## Step 9 — Get the storefront's publishable key
 

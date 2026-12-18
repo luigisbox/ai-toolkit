@@ -146,6 +146,8 @@ what reached the catalog for a real record.
 
 ## Step 5 — The channel serves it
 
+A catalog with no search surface (`lbs_search_default`) needs no search check: it ends at Step 4.
+
 The catalog holding the object is necessary, not sufficient: search runs only once the catalog is
 **provisioned** ([catalog Step 8](../SKILL.md#step-8--provision-then-verify-what-search-will-serve)),
 and a channel is a view over the catalog with its own visibility filter and attribute aliases. Once
@@ -185,10 +187,12 @@ curl -s -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience p
   "$API/platform/v1/catalogs/$CAT/surfaces"          # every surface on the catalog, with default_version
 ```
 
-**Every search request names its surface.** A new catalog has `lbs_search_default`; others are set up
-with Luigi's Box. A surface id the catalog does not have is a `422` (`Surface config not found:
-catalog=…, surface=…`), not an empty `200` — so that answer at least tells a wrong id apart from cause
-4. Write the right id down so the next session does not have to ask.
+**Every search request names its surface.** A catalog created for search has `lbs_search_default`;
+for any other surface, or a catalog that should serve search but lacks it, ask Luigi's Box
+([catalog](../SKILL.md) Step 1). Every catalog also has `lbs_search_catalog_browser`, the Control
+Hub's own lookup and debugging search: never call it, from a storefront or anywhere else. A surface
+id the catalog does not have is a `422` (`Surface config not found: catalog=…, surface=…`), not an
+empty `200` — so that answer at least tells a wrong id apart from cause 4. Write the right id down so the next session does not have to ask.
 
 ## Output
 
