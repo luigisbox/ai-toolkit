@@ -7,8 +7,8 @@ description: >
   and what a 401, 403 or 404 means. Uses luigisbox (OAuth authorization code + PKCE, then a token per
   service); tokens never leave the process that uses them. USE FOR: "get a Luigi's Box token", "which
   token do I need", "401 Audience doesn't match", "403 Insufficient permissions", "404 from the Content
-  API", "where do I find my catalog id", "we have no organization yet", "luigisbox", and as the first
-  step of the catalog skill.
+  API", "where do I find my catalog id", "we have no organization yet", "which zone am I in", "eu1 or
+  us1", "luigisbox", and as the first step of the catalog skill.
 ---
 
 # Access
@@ -61,7 +61,7 @@ Claude Code uses there.
 Then check that a sign-in can complete here, in the customer's zone (Step 2):
 
 ```bash
-luigisbox auth check --zone eu1
+luigisbox auth check --zone <zone>
 ```
 
 | `check` says | Do |
@@ -74,27 +74,40 @@ luigisbox auth check --zone eu1
 
 A `No such file or directory` means the path to this skill's folder is wrong, never a failed check.
 Never write a stand-in for `luigisbox`. When its output feeds a shell —
-`$(luigisbox auth token --zone eu1 …)` — only the token is printed, so the substitution is safe.
+`$(luigisbox auth token --zone <zone> …)` — only the token is printed, so the substitution is safe.
 
 ## Step 2 — The zone
 
-The zone is where the customer's account lives: `eu1`, unless the customer's account names another
-one. It is also the third segment of a publishable key (`pub_live_eu1_…`). Pass it as `--zone` to every
-`luigisbox auth` command, as the examples do: each command may start in a fresh shell, where an
-exported `$LBX_ZONE` is gone. The same holds for the variables the examples use (`API`, `H`, `CAT`,
-…): define the ones a command uses in that command.
+The zone is the Luigi's Box AI data center where the customer's account lives — `eu1`, `us1`, … An
+account lives in exactly one, and nothing can look it up for you, so **ask; never guess, never assume
+`eu1`**. Settle it before Step 1's check:
+
+1. **Read the notes file** (Step 6). If it names the zone, use that.
+2. **Otherwise ask the user**, in words they can answer: *"Which address do you open the Control Hub
+   at — `hub.eu1.luigisbox.ai` or `hub.us1.luigisbox.ai`?"* A publishable key answers too: its third
+   segment is the zone (`pub_live_us1_…`).
+3. **Write it in the notes file at once**, so no later session asks again.
+
+Write it wherever the examples say `<zone>`: in `--zone` on every `luigisbox auth` command, and in the
+hosts (`api.<zone>.luigisbox.ai`, `auth.<zone>.…`, `hub.<zone>.…`). Pass `--zone` every time: each
+command may start in a fresh shell, where an exported `$LBX_ZONE` is gone. The same holds for the
+variables the examples use (`API`, `H`, `CAT`, …): define the ones a command uses in that command.
+
+Without `--zone` or `$LBX_ZONE`, `luigisbox` uses the one zone this computer is signed in to, and
+stops when there are none or several. `luigisbox auth zone` prints the zone it would use; it never
+replaces asking before the first sign-in.
 
 `luigisbox` knows each zone's public sign-in client. A zone it does not know stops with
-`no public OAuth client known`: ask Luigi's Box for that zone's client id (`lbk_live_pub_<zone>_…`, not
-a secret) and pass it as `--client-id` or `$LBX_AUTH_CLIENT_ID`.
+`no public OAuth client known`: check the zone for a typo, then ask Luigi's Box for that zone's client
+id (`lbk_live_pub_<zone>_…`, not a secret) and pass it as `--client-id` or `$LBX_AUTH_CLIENT_ID`.
 
 The organization and catalog ids you can read once signed in (Step 4).
 
 ## Step 3 — Sign in, then mint a token per call
 
 ```bash
-luigisbox auth login --zone eu1  # once: opens the browser, or prints the link with --no-browser
-luigisbox auth status --zone eu1 # is there a session for this zone
+luigisbox auth login --zone <zone>  # once: opens the browser, or prints the link with --no-browser
+luigisbox auth status --zone <zone> # is there a session for this zone
 ```
 
 **The first sign-in waits for the user**, up to five minutes, while they sign in in the browser. Give
@@ -107,8 +120,8 @@ Two kinds of endpoint, two kinds of token:
 to:
 
 ```bash
-API=https://api.eu1.luigisbox.ai
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)" -H 'Content-Type: application/json')
+API=https://api.<zone>.luigisbox.ai
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)" -H 'Content-Type: application/json')
 ```
 
 | You want to | `--audience` |
@@ -125,11 +138,11 @@ minted, the permissions it is for (`--scope`) and the catalog or channel they ap
 
 ```bash
 # push, patch or delete products in one catalog
-luigisbox auth token --zone eu1 --audience index --scope indexer:catalog:index --scope indexer:catalog:delete \
+luigisbox auth token --zone <zone> --audience index --scope indexer:catalog:index --scope indexer:catalog:delete \
   --resource catalog:<catalog id>
 
 # search one channel without a browser
-luigisbox auth token --zone eu1 --audience discovery --scope discovery:search:read --resource channel:<channel id>
+luigisbox auth token --zone <zone> --audience discovery --scope discovery:search:read --resource channel:<channel id>
 ```
 
 | Service | Permission | Allows | On |
@@ -165,7 +178,7 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
   write them into a file, a log, a report or a message, and do not put them on a command line
   another user's process can read.
 - The session (a refresh token) is kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
-  only. `luigisbox auth logout --zone eu1` forgets it; signing out in the Control Hub ends it everywhere. Never copy
+  only. `luigisbox auth logout --zone <zone>` forgets it; signing out in the Control Hub ends it everywhere. Never copy
   that file.
 - **Never call the API as a shopper's browser from outside one**: no forged `Origin`, no token minted
   from a publishable key outside a page.
@@ -176,7 +189,7 @@ This lists every organization, catalog, channel and surface the signed-in user c
 organizations at a time. Read the next page (`-d page=2`, …) until you have `total` of them.
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   "$API/platform/v1/me/entitlements" -d size=1000 -d page=1
 ```
 
@@ -187,7 +200,9 @@ A read that times out says nothing about what the user has: read it again before
 and stop and tell the user if it still does not answer after three tries. An error response goes by
 Step 5.
 
-**No organization in the list** means the user belongs to none yet. Ask whether their company already
+**No organization in the list** may mean the wrong zone: in a zone where the user's company has no
+account, the list is empty. Confirm the zone with the user (Step 2) before anything else. In the right
+zone, it means the user belongs to none yet. Ask whether their company already
 has one: if it does, its admin gives them access. If not, name it after the shop's web address
 (`example.com`), confirm that with the user — an organization cannot be deleted, only renamed — and
 create it; the user becomes its owner
@@ -195,7 +210,7 @@ create it; the user becomes its owner
 
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST \
-  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/organizations" -d '{"name": "example.com"}'
 ```
 
@@ -233,6 +248,8 @@ whether it can write without probing again.
 
 | Symptom | Almost always |
 | --- | --- |
+| `luigisbox: no zone` or `signed in to more than one zone` | Pass `--zone`, from the notes file or the user's answer (Step 2). Never pick one yourself. |
+| Signed in, but no organization, catalog or channel you were told exists | The wrong zone. Ask which Control Hub address the user opens (Step 2) before creating anything. |
 | `luigisbox: no public OAuth client known for zone <z>` | A zone `luigisbox` has no built-in client for, or a mistyped zone. Check the zone; for a new one, ask Luigi's Box for its client id (Step 2). |
 | `luigisbox: command not found` | It is not on `PATH` and never needs to be: run it through the launcher in this skill's `bin/` folder — Step 1. Never write a stand-in. |
 | The browser signs in and `luigisbox` waits forever | The callback went to a different machine: you are not where the browser is. |

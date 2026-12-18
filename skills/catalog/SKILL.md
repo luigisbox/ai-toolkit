@@ -32,7 +32,7 @@ Source of truth for every contract: the Luigi's Box AI documentation, *Account s
 (<https://docs.luigisbox.ai/indexing/feeds/>). This skill is the procedure and what goes wrong.
 
 ```bash
-API=https://api.eu1.luigisbox.ai
+API=https://api.<zone>.luigisbox.ai
 ```
 
 The examples use variables (`API`, `H`, `CAT`, …) for brevity; each command may start in a fresh
@@ -50,7 +50,7 @@ The catalog goes in the user's organization (`access` Step 4 says what to do whe
 Creating it needs `platform:catalog:create` on that organization:
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
@@ -74,7 +74,7 @@ organization before retrying, reading every page (`page=2`, … until `total`). 
 or returns an error too, stop and tell the user rather than create another.
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   "$API/platform/v1/catalogs" -d 'organization_id=<lbo_…>' -d size=100 -d page=1
 ```
 
@@ -150,7 +150,7 @@ A `succeeded` run and a `202` are claims about delivery, not correctness. Before
 named after the storefront, unless one exists for it already (needs `platform:channel:create`):
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   -H 'Content-Type: application/json' "$API/platform/v1/channels" \
   -d '{"catalog_id": "<lbc_…>", "name": "shop.example.com"}'
 ```
@@ -168,7 +168,7 @@ contract is *Provisioning a catalog* (<https://docs.luigisbox.ai/platform/provis
 catalog's `status` first:
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
+curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
 ```
 
 **`provisioned` — do not start another run.** Content loaded later reaches search without one, and a run
@@ -179,7 +179,7 @@ it. A read that times out decides nothing: read it again, and start no run until
 answer after three tries over a quarter of an hour: report the catalog id to Luigi's Box.
 
 ```bash
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience catalog)")
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)")
 curl -s -i --connect-timeout 10 --max-time 60 -X POST "${H[@]}" "$API/catalog/v1/<lbc_…>/provision"
 curl -s --connect-timeout 10 --max-time 60 "${H[@]}" "$API/catalog/v1/<lbc_…>/provision-runs/<lbpr_…>"  # every few minutes
 ```
@@ -226,9 +226,9 @@ on the auth host with the user's sign-in
 
 ```bash
 (
-  KEYS='https://auth.eu1.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
+  KEYS='https://auth.<zone>.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
   unset TOKEN
-  TOKEN=$(luigisbox auth token --zone eu1 --audience https://api.eu1.luigisbox.ai) || exit 1
+  TOKEN=$(luigisbox auth token --zone <zone> --audience https://api.<zone>.luigisbox.ai) || exit 1
   curl -sS -i --connect-timeout 10 --max-time 60 "$KEYS?environment=live" -H @- \
     <<<"Authorization: Bearer $TOKEN"
 )
@@ -247,9 +247,9 @@ origins or its use is unclear, ask the user before any write.
 
 ```bash
 (
-  KEYS='https://auth.eu1.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
+  KEYS='https://auth.<zone>.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
   unset TOKEN
-  TOKEN=$(luigisbox auth token --zone eu1 --audience https://api.eu1.luigisbox.ai) || exit 1
+  TOKEN=$(luigisbox auth token --zone <zone> --audience https://api.<zone>.luigisbox.ai) || exit 1
   curl -sS -i --connect-timeout 10 --max-time 60 -X POST "$KEYS" -H @- \
     -H 'Content-Type: application/json' \
     -d '{"environment":"live","allowed_origins":["https://shop.example.com"]}' \
