@@ -38,7 +38,8 @@ Update with `npx skills update`.
 ## What you need
 
 - A Luigi's Box AI account. The `access` skill creates your organization if you have none yet. Your
-  zone is `eu1`, unless your account says otherwise.
+  zone is the data center your account lives in — `eu1`, `us1`, … — as in the address you open the
+  Control Hub at (`hub.us1.luigisbox.ai`). The agent asks for it once and notes it.
 - An agent running on your own computer — **Claude Code** (the Code tab of the Claude desktop app, or
   `claude` in a terminal), or another coding agent working locally. Signing in opens your browser, so
   it cannot work from a chat window, whose code runs in a hosted sandbox.
@@ -47,7 +48,7 @@ Linux and Windows — there is nothing to install. `luigisbox auth` signs you in
 prints short-lived tokens for single calls; `luigisbox auth check` says whether a sign-in can complete
 on the machine. `luigisbox feed` audits a product feed, every item, and needs no sign-in. What a
 token may do is decided by your own account's permissions. Your session is stored in
-`~/.config/lbx/auth/`, readable only by you; `luigisbox auth logout --zone eu1` forgets it.
+`~/.config/lbx/auth/`, readable only by you; `luigisbox auth logout --zone <zone>` forgets it.
 
 ## Documentation
 

@@ -17,9 +17,9 @@ Source of truth for the contract: *Indexing → Content API* in the Luigi's Box 
 (`https://docs.luigisbox.ai/indexing/content-api/`).
 
 ```bash
-API=https://api.eu1.luigisbox.ai
+API=https://api.<zone>.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience index --scope indexer:catalog:index \
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience index --scope indexer:catalog:index \
       --scope indexer:catalog:delete --resource catalog:$CAT)" -H 'Content-Type: application/json')
 ```
 
@@ -151,7 +151,7 @@ Because an accepted object is not yet a searchable one, verification is its own 
 not optional during setup:
 
 1. **The object's timeline** — `GET /ledger/v1/catalogs/{catalog_id}/objects/product/sku-1001/timeline`
-   with a token for the `ledger` audience (`luigisbox auth token --zone eu1 --audience ledger`). Every change received
+   with a token for the `ledger` audience (`luigisbox auth token --zone <zone> --audience ledger`). Every change received
    for that object, newest first, each
    `acked` (applied) or `pending`. `pending` on a change from seconds ago is normal; from an hour
    ago, report it. Your pushes show `source_system: indexer`; a later `update` from

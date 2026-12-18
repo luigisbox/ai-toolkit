@@ -24,7 +24,7 @@ documentation: *Authoring API* (<https://docs.luigisbox.ai/merchandising/busines
 and *Rules and effects* (<https://docs.luigisbox.ai/merchandising/business-rules/rules-and-effects/>).
 
 ```bash
-API=https://api.eu1.luigisbox.ai
+API=https://api.<zone>.luigisbox.ai
 ORG='<lbo_…>'
 CAT='<lbc_…>'
 ```
@@ -35,7 +35,7 @@ A rule scoped to recommendations is refused on a catalog that has none. List the
 
 ```bash
 curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/catalogs/$CAT/surfaces" \
-  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" --data-urlencode 'size=100'
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" --data-urlencode 'size=100'
 ```
 
 The recommenders are the `items` whose `intent` is `recommender`. None: nothing to keep products out
@@ -55,7 +55,7 @@ another. The check in Step 5 repeats this request and expects none:
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST \
   "$API/discovery/v1/recommender?channel_id=<lbn_…>&surface_id=<recommender>" \
-  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience discovery --scope discovery:recommender:read --resource channel:<lbn_…>)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience discovery --scope discovery:recommender:read --resource channel:<lbn_…>)" \
   -H 'Content-Type: application/json' -H 'X-Lbx-Visitor-Id: unidentified' \
   -d '{"type": "product", "size": 10, "filters": {"lbx:category_ids": {"in": ["category/<id>"]}}}'
 ```
@@ -76,7 +76,7 @@ Several groups are several conditions under one `"operator": "or"`.
 Look for a live campaign that already keeps products out of this catalog's recommendations:
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/campaigns" -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" \
+curl -sG --connect-timeout 10 --max-time 60 "$API/platform/v1/campaigns" -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
   --data-urlencode "organization_id=$ORG" --data-urlencode 'effect_type=ban' --data-urlencode 'size=100'
 ```
 
@@ -101,7 +101,7 @@ other live campaigns:
 
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST "$API/platform/v1/campaigns" \
-  -H "Authorization: Bearer $(luigisbox auth token --zone eu1 --audience platform)" -H 'Content-Type: application/json' -d '{
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" -H 'Content-Type: application/json' -d '{
     "organization_id": "<lbo_…>",
     "name": "Never recommend — <catalog name>",
     "status": "active",
@@ -119,7 +119,7 @@ curl -s --connect-timeout 10 --max-time 60 -X POST "$API/platform/v1/campaigns" 
 ```
 
 `201` returns the campaign's `lbm_…` id; the Control Hub opens it at
-`https://hub.eu1.luigisbox.ai/business-rules/<lbm_…>`.
+`https://hub.<zone>.luigisbox.ai/business-rules/<lbm_…>`.
 
 ## Step 5 — Check a recommender no longer shows them
 
@@ -131,7 +131,7 @@ Some still there after a few minutes means the rule does not reach them — see 
 ```
 Never recommend: campaign <lbm_…> (new | existing), catalog <lbc_…>, recommendations only
 - <rule name>: <field> <operator> <value(s)> — checked on <n> products
-- Control Hub: https://hub.eu1.luigisbox.ai/business-rules/<lbm_…>
+- Control Hub: https://hub.<zone>.luigisbox.ai/business-rules/<lbm_…>
 ```
 
 ## What breaks

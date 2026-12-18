@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.8
+
+- Every skill works in any zone, `us1` as well as `eu1`: the examples say `<zone>` where they said
+  `eu1`. `access` asks which Control Hub address the user opens, notes the answer so it is asked once,
+  and confirms the zone before creating an organization in a list that came back empty.
+- `luigisbox` 0.2.0: the `us1` sign-in client is built in; without `--zone` or `$LBX_ZONE` it uses the
+  one zone this computer is signed in to, and stops when there are none or several, `auth check`
+  included, which assumed `eu1` before; `luigisbox auth zone` prints the zone it would use.
+
 ## 0.1.7
 
 - `catalog`: create the search surface with the catalog when the shop has search; a catalog without
