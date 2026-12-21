@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+- `catalog`: ask before writing to a catalog that already exists for the language, since someone
+  else may have set it up. Parents in one feed and their variants in another are grouped in the product
+  mapping instead of asking for an export without the parents; showing each group once is a search
+  setting Luigi's Box turns on.
+
 ## 0.1.8
 
 - Every skill works in any zone, `us1` as well as `eu1`: the examples say `<zone>` where they said

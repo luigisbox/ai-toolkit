@@ -44,7 +44,11 @@ shell, so define the ones it uses in the command you run ([`access` Step 2](../a
 
 Read what the user can reach first ([`access` Step 4](../access/SKILL.md#step-4--what-can-this-user-reach)).
 **One catalog per language**: a shop in German and Czech is two catalogs, and a catalog that already
-exists for the language is the one to use. Never create a twin.
+exists for the language is the one to use. Before writing to one you did not create, name it and its
+organization and ask the user whether to use it, unless your notes record that they agreed to use it
+for this site and language: someone else in their company may have set it up. Write their answer in
+the notes. If it serves another site, create this site its own, named for the site. If they are not
+sure, stop until they have asked the organization's admin.
 
 The catalog goes in the user's organization (`access` Step 4 says what to do when they have none).
 Creating it needs `platform:catalog:create` on that organization:
@@ -103,6 +107,8 @@ from what anyone said it contains:
   records, and blanks. It becomes each object's `@id` for life — change it later and every object is
   new, every old one an orphan, and the history attached to the old ids is gone.
 - **Variants.** Do records share a grouping value, and does the live site actually sell variants?
+  Parents in one file and their variants in another are grouped in the mapping, not removed from the
+  export ([feed](references/feed.md#variants-check-the-site-not-just-the-feed)).
 - **Fields that will need converting** — prices as text, a tag that is a list on some records and a
   scalar on others.
 
@@ -295,7 +301,7 @@ The publishable key is public. Omit tokens and feed URLs that carry credentials.
 | A price filter returns nothing, a price facet is a list of values, "sort by price" puts 9.90 before 10.00 | The price is text. A mapping conversion — [mapping.md](references/mapping.md). |
 | Far fewer objects than records | Records without identity, or rejected — the run's counters and `error_message` ([feed.md](references/feed.md) Step 5). |
 | Objects present, a field empty | The mapping's source key does not match the export — [verify.md](references/verify.md), *Two faults that look alike*. |
-| A second catalog for the same language | Step 1 was skipped. Delete the twin before anything points at it; deleting a catalog deletes its channels and content. |
+| A second catalog for the same site and language | Step 1 was skipped. Delete the twin before anything points at it; deleting a catalog deletes its channels and content. |
 | Search returns nothing though the catalog is full | Not provisioned yet, or the request names another channel or surface — [verify.md](references/verify.md) Step 5. |
 | The type counts stay empty, or short of the accepted records, after a `succeeded` feed run | Content was loaded before the catalog was ready (Step 1) and never reached search: resend as Step 6 says. |
 | Provisioning runs for hours | Usually a large catalog — Step 8's table. |
