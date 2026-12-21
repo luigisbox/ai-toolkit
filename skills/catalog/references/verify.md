@@ -165,6 +165,7 @@ curl -s -X POST "$API/discovery/v1/search?channel_id=$CHANNEL&surface_id=lbs_sea
 | Catalog says | Channel says | Then |
 | --- | --- | --- |
 | Type present, object `acked` | Hit returned | Done. The catalog is ready for the storefront integration. |
+| Type present, object `acked` | Other queries return hits, this one does not | Shortly after provisioning, results can lag: wait a few minutes and search again by its full title with a larger `size`, or by its code, since variants sharing a title can push it out of the first 5. Still missing: report the catalog id and the product's `@id` to Luigi's Box. |
 | Type present, object `acked` | `total: 0` for everything, including an empty query | **Three causes, and the surface is the easiest to miss** — see below. |
 | Type present, object `acked` | Hit returned, a field missing | The request did not ask for it in `return_fields`, or the field is `private:` and the token is a browser token. Not a data problem. |
 | Type present, object `acked` | Hit returned, a field under another name | The channel's attribute aliases rename it (`price` → `price_at`). Write both names down. |
