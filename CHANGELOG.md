@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.10
+
+- `catalog`: ask the user's questions in one message before the mapping, say how long loading and
+  provisioning take, and end with a short plain-words report: does search work, what to hand the
+  storefront's developer (channel and surface, with the key and the browser quickstart or the
+  backend quickstart), what only the user can fix. A product missing right after provisioning is
+  searched again before it is reported.
+
 ## 0.1.9
 
 - `catalog`: ask before writing to a catalog that already exists for the language, since someone

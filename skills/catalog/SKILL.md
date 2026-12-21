@@ -96,7 +96,7 @@ content. Anything loaded sooner never reaches search, and provisioning cannot ad
 **One path per object type.** A feed run sends whole objects and overwrites what the API set, so a type
 owned by both reverts every time the feed runs. Feeds of different types (products, categories,
 brands) are independent, and **a catalog with only products has no category or brand to show** in
-search or autocomplete — ask for those feeds now, not after launch.
+search or autocomplete — ask for those feeds in Step 3's question, not after launch.
 
 ## Step 3 — Read the source before configuring anything
 
@@ -116,6 +116,13 @@ from what anyone said it contains:
 products the site sells that the feed omits, filters empty for whole product types, values that are
 wrong — run [references/feed-audit.md](references/feed-audit.md) now; it needs no token.
 
+**Then ask the user everything only they can answer, in one message**: what an unclear value means
+(a stock of `0` or below, an empty price), the feeds still missing (Step 2), what the variants leave
+open ([feed](references/feed.md#variants-check-the-site-not-just-the-feed)), whether the storefront
+calls search from shoppers' browsers or from its own server (unsure: the browser), and for the
+browser its web addresses for the key (Step 9). Value meanings and variants are needed before the
+mapping: an answer after the load means changing the mapping and loading everything again.
+
 ## Step 4 — Write and dry-run the mapping
 
 The mapping renames and converts the customer's fields on the way in, so the export does not have to
@@ -124,6 +131,8 @@ awkward ones, and save it **before** the first record is indexed — the first v
 fixes its type for the catalog.
 
 ## Step 5 — Load the content
+
+Tell the user what comes next: loading takes minutes, and how long provisioning takes is in Step 8.
 
 - **Feed:** register it **inactive**, attach the mapping, then activate and trigger a sync —
   [references/feed.md](references/feed.md) Steps 3–5. An active feed runs within a minute of being
@@ -280,7 +289,7 @@ Keep a notes file next to the work, appended as you go:
 
 ```markdown
 ## Catalog <lbc_…> — <name>, <language>
-Organization <lbo_…> · channel <lbn_…> (<storefront>) · status <not_provisioned|provisioned>
+Organization <lbo_…> · channel <lbn_…> (<storefront>) · search surface <lbs_…> · status <not_provisioned|provisioned>
 Product feed: feed_id <id> · mapping_id <id> · identity_field <field> (<n>/<n> distinct, 0 blank)
 Categories: feed_id <id> | none — asked <date> · Brands: …
 Provisioning: one line per run — <lbpr_…> <running|succeeded|failed> [<status_reason>] <started_at>
@@ -290,6 +299,18 @@ Open with the customer: <what only they can decide or fix>
 ```
 
 The publishable key is public. Omit tokens and feed URLs that carry credentials.
+
+The notes are for the next session. **The user gets a short report in plain words**, other ids left
+in the notes:
+
+1. Whether search works, and on which storefront.
+2. What they do next: give whoever builds the storefront's search the channel and the search surface
+   (normally `lbs_search_default`). For search from the browser, add the publishable key and the
+   browser quickstart (<https://docs.luigisbox.ai/start-here/browser-quickstart/>); from their own
+   server, the backend quickstart (<https://docs.luigisbox.ai/start-here/backend-quickstart/>).
+3. What only they can decide or fix — the *Open with the customer* line.
+4. What only Luigi's Box can change, such as showing a product once instead of every variant: one
+   line saying to ask Luigi's Box, not an open question for them.
 
 ---
 
