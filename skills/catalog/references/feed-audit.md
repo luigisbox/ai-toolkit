@@ -136,7 +136,7 @@ sections in this order, because each one decides where the next one's fix lives:
 | Coverage by category | A filter that carries nothing outside one product type | The export, scoped to the types where it is empty |
 | Trapped in text | `Label: Value` runs inside descriptions — present, unfilterable | The export (Step 5) |
 | Contradictions | A field disagreeing with the variant name it should match | The export, after checking the page |
-| Variant grouping | Group ids equal to item count, groups without a primary, same-title clusters | The export, or the feed's `group_primary` settings |
+| Variant grouping | Group ids equal to item count, groups without a primary, same-title clusters | The export, or the feed's `group_primary` settings; for parents and variants in two files, the mapping ([feed](feed.md#variants-check-the-site-not-just-the-feed)) |
 | Value sanity | No title (rejected), zero prices, old price below price, no image, malformed URLs | The export |
 
 Two sections need a hand check before they are reported. **Contradictions:** open a few of the

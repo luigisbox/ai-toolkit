@@ -69,7 +69,34 @@ product page on the live site and look for variant selectors.
 | --- | --- | --- |
 | No variants | — | Nothing. Leave `group_id_field` unset. |
 | Variants | Several records share one grouping value | Set `group_id_field`, and settle which record is primary before the first run. |
-| Variants | Every record has its own grouping value | **The export is lossy.** No configuration recovers variants that are not in the file. Raise it; the customer may need a different export. |
+| Variants | Every record has its own grouping value, and no other file lists the variants | **The export is lossy.** No configuration recovers variants that are not in the file. Raise it; the customer may need a different export. |
+
+**Parents in one file, their variants in another.** The products file lists every product, a parent
+with variants included, flagged (`has_variants`); the variants file names its parent by the products
+file's `id` (`parent_id`) and marks one variant the default; the two files' ids never overlap.
+Loaded as they are, each parent shows next to its own variants. Do not ask for an export without the
+parents: group both files in the one product mapping both feeds use, in this order:
+
+```json
+{ "id": ["id", "@group_id"],
+  "parent_id": ["parent_id", "@group_id"],
+  "has_variants": ["has_variants",
+    "@group_primary | to_bool | to_s | translate('True', 'false', 'False', 'true') | to_bool"],
+  "is_default": ["is_default", "@group_primary | to_bool"] }
+```
+
+Every product starts as its own group. Only a variant has `parent_id`, and that later rule moves it
+into its parent's group. It is the one place two rules write one field, so keep the order. A parent is
+never the primary, a product without variants is the primary of its group of one, and the default
+variant is its group's primary. The first `to_bool` reads every usual spelling of the flag (`1`/`0`,
+`true`/`false`, `yes`/`no`, as text, number or JSON) and `translate` then swaps it. Every product row
+must carry the flag in one of those spellings: an empty or other value leaves `@group_primary` unset.
+A product row must not carry `parent_id` at all, not even empty: an empty value replaces its own
+group. Dry-run a parent, a product without variants and a variant, and check `@group_id` and
+`@group_primary` on each. Leave `group_id_field` unset on both feeds. An existing feed without it may
+still group, so read its mapping before calling it ungrouped.
+Showing each group once in results is a search setting, not a catalog one: ask Luigi's Box to
+collapse variants on the shop's search (<https://docs.luigisbox.ai/discovery/variants/#collapsing-search-results>).
 
 A field *named* `item_group_id` is not evidence of grouping. Count distinct values against records:
 equal numbers mean every "group" holds one item, which is the standalone case, where the field is
