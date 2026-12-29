@@ -4,8 +4,8 @@ description: >
   Sign in to Luigi's Box AI as the user, create their organization when they have none, and get a
   short-lived API token for one call — creating a catalog or channel, registering a feed, writing a
   mapping, pushing products, reading what a catalog holds — and know which permission each call needs
-  and what a 401, 403 or 404 means. Uses luigisbox (OAuth authorization code + PKCE, then a token per
-  service); tokens never leave the process that uses them. USE FOR: "get a Luigi's Box token", "which
+  and what a 401, 403 or 404 means. Uses luigisbox (OAuth authorization code + PKCE, one token for
+  the zone). USE FOR: "get a Luigi's Box token", "which
   token do I need", "401 Audience doesn't match", "403 Insufficient permissions", "404 from the Content
   API", "where do I find my catalog id", "we have no organization yet", "which zone am I in", "eu1 or
   us1", "luigisbox", and as the first step of the catalog skill.
@@ -103,7 +103,7 @@ id (`lbk_live_pub_<zone>_…`, not a secret) and pass it as `--client-id` or `$L
 
 The organization and catalog ids you can read once signed in (Step 4).
 
-## Step 3 — Sign in, then mint a token per call
+## Step 3 — Sign in and use a zone token
 
 ```bash
 luigisbox auth login --zone <zone>  # once: opens the browser, or prints the link with --no-browser
@@ -114,45 +114,19 @@ luigisbox auth status --zone <zone> # is there a session for this zone
 that command a timeout of at least six minutes (many agents stop a command after two), or run it in
 the background and wait for it. Later calls refresh without a browser and return in a second.
 
-Two kinds of endpoint, two kinds of token:
-
-**Most endpoints check the user's grants on every call.** Mint a token for the service the call goes
-to:
+One sign-in gives you an access token for the zone. Use it for every API path in that
+zone, including indexing, discovery and the [publishable key endpoints](../catalog/SKILL.md#step-9--get-the-storefronts-publishable-key)
+on the auth host. The user needs a grant for each operation on the catalog or channel.
 
 ```bash
 API=https://api.<zone>.luigisbox.ai
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)" -H 'Content-Type: application/json')
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" -H 'Content-Type: application/json')
 ```
 
-| You want to | `--audience` |
-| --- | --- |
-| Create or read an organization's catalogs, channels and surfaces | `platform` |
-| Register a feed, trigger a sync, read run history; write a mapping; read a catalog's types and attributes; provision a catalog | `catalog` |
-| Read a channel's sessions with events and traffic per touchpoint (requires `analytics-lens:read`) | `analytics` |
-| Read one object's change history | `ledger` |
-| Manage a channel's [publishable keys](../catalog/SKILL.md#step-9--get-the-storefronts-publishable-key) on the auth host | `https://api.<zone>.luigisbox.ai` (API root, no `--resource`) |
-
-**Content indexing and discovery accept only a pre-authorized token**: one that names, when it is
-minted, the permissions it is for (`--scope`) and the catalog or channel they apply to
-(`--resource`). Without them those services answer `404`, exactly as if the catalog did not exist.
-
-```bash
-# push, patch or delete products in one catalog
-luigisbox auth token --zone <zone> --audience index --scope indexer:catalog:index --scope indexer:catalog:delete \
-  --resource catalog:<catalog id>
-
-# search one channel without a browser
-luigisbox auth token --zone <zone> --audience discovery --scope discovery:search:read --resource channel:<channel id>
-```
-
-| Service | Permission | Allows | On |
-| --- | --- | --- | --- |
-| Content indexing | `indexer:catalog:index` | Writing objects | A catalog |
-| | `indexer:catalog:delete` | Deleting objects | A catalog |
-| Discovery | `discovery:search:read` | Search | A channel |
-| | `discovery:recommender:read` | Recommendations and the autocomplete popup | A channel |
-| | `discovery:collection:read` | Collection pages | A channel |
-| | `discovery:objects:read` | Object lookup | A channel |
+To limit a token to particular operations, add `--scope` once per permission. For example,
+`luigisbox auth token --zone <zone> --scope discovery:search:read` gives you a token for
+search only. To restrict that token to one channel, add `--resource channel:<channel_id>`.
+A scope cannot give the user a permission they lack.
 
 A token lasts minutes. `luigisbox` caches each one and refreshes without a browser, so re-evaluate the
 `H=(…)` line whenever a call that worked a moment ago comes back `401`.
@@ -166,18 +140,16 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
 2. **Exchange the code** at `POST https://auth.<zone>.luigisbox.ai/oauth/token` with
    `grant_type=authorization_code`, the same `redirect_uri` and the `code_verifier`. The result is a
    sign-in access token and a refresh token.
-3. **Exchange it per call (RFC 8693)** — `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`,
-   `subject_token`, `subject_token_type` and `requested_token_type`
-   `urn:ietf:params:oauth:token-type:access_token`, the `audience`, the client id, and for a
-   pre-authorized token `scope` (space-separated) and `resource` (repeated).
+3. **Send the access token** in the `Authorization: Bearer` header. The same token works
+   across the zone. Keep it private.
 4. **Refresh** with `grant_type=refresh_token`. Refresh tokens rotate on use: keep the new one.
 
 ### Where tokens and the session go
 
-- **Tokens never leave the process.** Mint and use them in one command: do not print them, do not
+- **Keep tokens private.** Read and use them in one command: do not print them, do not
   write them into a file, a log, a report or a message, and do not put them on a command line
   another user's process can read.
-- The session (a refresh token) is kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
+- The session and cached tokens are kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
   only. `luigisbox auth logout --zone <zone>` forgets it; signing out in the Control Hub ends it everywhere. Never copy
   that file.
 - **Never call the API as a shopper's browser from outside one**: no forged `Origin`, no token minted
@@ -189,7 +161,7 @@ This lists every organization, catalog, channel and surface the signed-in user c
 organizations at a time. Read the next page (`-d page=2`, …) until you have `total` of them.
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   "$API/platform/v1/me/entitlements" -d size=1000 -d page=1
 ```
 
@@ -210,7 +182,7 @@ create it; the user becomes its owner
 
 ```bash
 curl -s --connect-timeout 10 --max-time 60 -X POST \
-  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   -H 'Content-Type: application/json' "$API/platform/v1/organizations" -d '{"name": "example.com"}'
 ```
 
@@ -223,13 +195,12 @@ the list again and use one of them.
 
 | Response | Means | Do |
 | --- | --- | --- |
-| `401` with `Audience doesn't match` | The token is valid **for another service** | Mint one for the right `--audience`. Nothing else is wrong. |
+| `401` with `Audience doesn't match` | The token may belong to another zone | Match `--zone` to the API host and request a fresh token. |
 | `401` or `400` from `/oauth/token` while signing in | The client id is wrong for this zone | Quote the body; the zone's client is Luigi's Box's to provide |
 | `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response and name the operation you attempted. On an organization's catalog, channel or campaign, the organization's admin can give access. |
 | `403` with `WWW-Authenticate: Bearer error="insufficient_scope"` | The token's `--scope` leaves out the permission this call needs | Mint it again with that scope |
 | `403` with `Account is disabled` | The account is inactive | Stop and report the disabled account. |
-| `404` from the Content API or discovery on a catalog you know exists | The token is not pre-authorized for it | Mint it with `--scope` and `--resource` (Step 3) |
-| `404` elsewhere on a catalog you know exists | The user holds no grant on it at all, so it is hidden | Same as `403`: quote it, ask |
+| `404` on a catalog you know exists | The user holds no grant on it at all, so it is hidden | Same as `403`: quote it, ask |
 
 Grants are per operation: reading feeds, writing them, triggering syncs, reading metadata, pushing
 and deleting objects are separate, and an account set up to read may not write. **Probe before you
@@ -253,8 +224,7 @@ whether it can write without probing again.
 | `luigisbox: no public OAuth client known for zone <z>` | A zone `luigisbox` has no built-in client for, or a mistyped zone. Check the zone; for a new one, ask Luigi's Box for its client id (Step 2). |
 | `luigisbox: command not found` | It is not on `PATH` and never needs to be: run it through the launcher in this skill's `bin/` folder — Step 1. Never write a stand-in. |
 | The browser signs in and `luigisbox` waits forever | The callback went to a different machine: you are not where the browser is. |
-| Every catalog call is `401` and the token looks fine | Wrong `--audience`. |
-| Every Content API call is `404` | The token is not pre-authorized: `--scope indexer:catalog:index --resource catalog:<id>`. |
+| Every catalog call is `401` and the token looks fine | Check the zone and request the default token. |
 | `GET` works and every `POST` is `403` | A read-only account. Not a bug; quote the response and the operation — the organization's admin can give access. |
 | The catalog id "does not exist" | It is a channel id. `lbn_…` is a channel, `lbc_…` is a catalog. |
 | `luigisbox auth token` signs in again on every call | The cache directory is not writable, or `$LBX_AUTH_CACHE_DIR` points somewhere cleaned between calls. |

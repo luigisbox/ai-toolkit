@@ -11,8 +11,7 @@ a channel setting (visibility filter, attribute aliases, the fields a request as
 that has not caught up yet. Step 5 tells them apart.
 
 Prerequisite: the user signed in with `luigisbox`, holding a grant to read the catalog's metadata —
-[`access`](../../access/SKILL.md). Steps 1–3 use the `catalog` audience, Step 4 the `ledger`
-one.
+[`access`](../../access/SKILL.md). Use the same zone token throughout.
 
 Source of truth for the contract: *Indexing → Catalog metadata* and *Object history* in the
 Luigi's Box AI documentation (`https://docs.luigisbox.ai/indexing/catalog-metadata/`,
@@ -21,7 +20,7 @@ Luigi's Box AI documentation (`https://docs.luigisbox.ai/indexing/catalog-metada
 ```bash
 API=https://api.<zone>.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)")
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)")
 ```
 
 ---
@@ -126,7 +125,7 @@ What it answers, in this order of frequency:
 Pick one product you can also find on the live site and read its timeline:
 
 ```bash
-curl -sG -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience ledger)" \
+curl -sG -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   "$API/ledger/v1/catalogs/$CAT/objects/product/sku-1001/timeline" \
   --data-urlencode 'date_from=2026-09-01T00:00:00Z'
 ```
@@ -157,7 +156,7 @@ for indexing:
 ```bash
 CHANNEL='<channel id>'   # lbn_…
 curl -s -X POST "$API/discovery/v1/search?channel_id=$CHANNEL&surface_id=lbs_search_default" \
-  -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience discovery --scope discovery:search:read --resource channel:$CHANNEL)" \
+  -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   -H 'X-Lbx-Visitor-Id: catalog-check' -H 'Content-Type: application/json' \
   -d '{"type": "product", "touchpoint": "serp", "query": "<the product's title>", "size": 5}'
 ```
@@ -184,7 +183,7 @@ Rule the causes out in this order — the first three are cheap to check:
    mapping changes it. Report the catalog id, the surface id and its `default_version`.
 
 ```bash
-curl -s -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+curl -s -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   "$API/platform/v1/catalogs/$CAT/surfaces"          # every surface on the catalog, with default_version
 ```
 

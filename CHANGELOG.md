@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `access` ships `luigisbox` 0.3.0. One sign-in token works across the zone.
+  Remove `--audience` and its value from scripts. The command now rejects that option.
+  Use `--scope` to limit permissions and `--resource` with `--scope` to limit resources.
+
 ## 0.1.10
 
 - `catalog`: ask the user's questions in one message before the mapping, say how long loading and

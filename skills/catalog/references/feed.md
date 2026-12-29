@@ -19,7 +19,7 @@ documentation (`https://docs.luigisbox.ai/indexing/feeds/`,
 ```bash
 API=https://api.<zone>.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)" -H 'Content-Type: application/json')
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" -H 'Content-Type: application/json')
 ```
 
 The token lasts minutes; re-evaluate that line after a `401`. `luigisbox` refreshes without a browser.
