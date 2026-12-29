@@ -54,7 +54,7 @@ The catalog goes in the user's organization (`access` Step 4 says what to do whe
 Creating it needs `platform:catalog:create` on that organization:
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
@@ -78,7 +78,7 @@ organization before retrying, reading every page (`page=2`, … until `total`). 
 or returns an error too, stop and tell the user rather than create another.
 
 ```bash
-curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   "$API/platform/v1/catalogs" -d 'organization_id=<lbo_…>' -d size=100 -d page=1
 ```
 
@@ -165,7 +165,7 @@ A `succeeded` run and a `202` are claims about delivery, not correctness. Before
 named after the storefront, unless one exists for it already (needs `platform:channel:create`):
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" \
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
   -H 'Content-Type: application/json' "$API/platform/v1/channels" \
   -d '{"catalog_id": "<lbc_…>", "name": "shop.example.com"}'
 ```
@@ -183,7 +183,7 @@ contract is *Provisioning a catalog* (<https://docs.luigisbox.ai/platform/provis
 catalog's `status` first:
 
 ```bash
-curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience platform)" "$API/platform/v1/catalogs/<lbc_…>"
+curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" "$API/platform/v1/catalogs/<lbc_…>"
 ```
 
 **`provisioned` — do not start another run.** Content loaded later reaches search without one, and a run
@@ -194,7 +194,7 @@ it. A read that times out decides nothing: read it again, and start no run until
 answer after three tries over a quarter of an hour: report the catalog id to Luigi's Box.
 
 ```bash
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience catalog)")
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)")
 curl -s -i --connect-timeout 10 --max-time 60 -X POST "${H[@]}" "$API/catalog/v1/<lbc_…>/provision"
 curl -s --connect-timeout 10 --max-time 60 "${H[@]}" "$API/catalog/v1/<lbc_…>/provision-runs/<lbpr_…>"  # every few minutes
 ```
@@ -237,13 +237,13 @@ IPv6 in brackets. Drop the default port and trailing slash. For example,
 
 [List the live keys](https://docs.luigisbox.ai/authentication/browser-tokens/#managing-publishable-keys)
 on the auth host with the user's sign-in
-([`access` Step 3](../access/SKILL.md#step-3--sign-in-then-mint-a-token-per-call)).
+([`access` Step 3](../access/SKILL.md#step-3--sign-in-and-use-a-zone-token)).
 
 ```bash
 (
   KEYS='https://auth.<zone>.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
   unset TOKEN
-  TOKEN=$(luigisbox auth token --zone <zone> --audience https://api.<zone>.luigisbox.ai) || exit 1
+  TOKEN=$(luigisbox auth token --zone <zone>) || exit 1
   curl -sS -i --connect-timeout 10 --max-time 60 "$KEYS?environment=live" -H @- \
     <<<"Authorization: Bearer $TOKEN"
 )
@@ -264,7 +264,7 @@ origins or its use is unclear, ask the user before any write.
 (
   KEYS='https://auth.<zone>.luigisbox.ai/v1/channels/<lbn_…>/publishable-keys'
   unset TOKEN
-  TOKEN=$(luigisbox auth token --zone <zone> --audience https://api.<zone>.luigisbox.ai) || exit 1
+  TOKEN=$(luigisbox auth token --zone <zone>) || exit 1
   curl -sS -i --connect-timeout 10 --max-time 60 -X POST "$KEYS" -H @- \
     -H 'Content-Type: application/json' \
     -d '{"environment":"live","allowed_origins":["https://shop.example.com"]}' \
@@ -278,7 +278,7 @@ checks above with the latest version. If the result is still unclear, stop and r
 
 | Response | What to do |
 | --- | --- |
-| `401` · `The token is not for auth-service` | Wrong audience or a pre-authorized token. Mint one for the API root without `--resource`, as above. |
+| `401` · `The token is not for auth-service` | Use the default zone token from the same sign-in as above. |
 | `403` · `The token does not hold …` | Ask the organization's admin for the named permission on this channel. |
 | `404` on create | Check the zone and the storefront's channel id from Step 7. |
 | `422` · `quota_reached` | The limit is 10 active keys per channel, live and test combined. Ask the owner to identify a suitable live key or free a slot. |

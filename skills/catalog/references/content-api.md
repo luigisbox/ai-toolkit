@@ -10,8 +10,7 @@ API most recently set, so a product type owned by both is a product type whose p
 time the feed runs. If the customer pushes, the API owns that type outright.
 
 Prerequisite: the user signed in with `luigisbox`, and the catalog id — [`access`](../../access/SKILL.md).
-The Content API accepts only a **pre-authorized** token, naming the permissions and the catalog when it
-is minted; without them every call is a `404`. Writing and deleting are granted separately.
+Use your zone token. Writing and deleting objects require separate grants on the catalog.
 
 Source of truth for the contract: *Indexing → Content API* in the Luigi's Box AI documentation
 (`https://docs.luigisbox.ai/indexing/content-api/`).
@@ -19,8 +18,7 @@ Source of truth for the contract: *Indexing → Content API* in the Luigi's Box 
 ```bash
 API=https://api.<zone>.luigisbox.ai
 CAT='<catalog id>'      # lbc_…, from catalog Step 1
-H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone> --audience index --scope indexer:catalog:index \
-      --scope indexer:catalog:delete --resource catalog:$CAT)" -H 'Content-Type: application/json')
+H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" -H 'Content-Type: application/json')
 ```
 
 ---
@@ -151,7 +149,7 @@ Because an accepted object is not yet a searchable one, verification is its own 
 not optional during setup:
 
 1. **The object's timeline** — `GET /ledger/v1/catalogs/{catalog_id}/objects/product/sku-1001/timeline`
-   with a token for the `ledger` audience (`luigisbox auth token --zone <zone> --audience ledger`). Every change received
+   with the same zone token. Every change received
    for that object, newest first, each
    `acked` (applied) or `pending`. `pending` on a change from seconds ago is normal; from an hour
    ago, report it. Your pushes show `source_system: indexer`; a later `update` from
@@ -174,7 +172,7 @@ Never the client secret.
 
 | Symptom | Almost always |
 | --- | --- |
-| `404` on the endpoint | Trailing slash missing. A token for another audience is a `401` — read the body. |
+| `404` on the endpoint | Trailing slash missing. Check the catalog id and the user’s grants too. |
 | "It returned 2xx", and some objects never appear | The response was a `207` and they are in `rejected_objects` — a type conflict, most often. Read the response, not just the status class. |
 | `202`, and the object still never appears | Read its timeline. No entry at all: the request you are looking at is not the one that carried it. |
 | The price keeps reverting | A feed owns the same type. One writer per type. |
