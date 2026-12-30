@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- `catalog`: create the search surface and the autocomplete panel with a request each, from a surface
+  template, once the catalog exists. The API no longer creates them with the catalog and refuses
+  `seed_surface_templates`, so earlier versions can no longer create a catalog with search. A catalog
+  created without search can now get both later, without asking Luigi's Box.
+
 ## 0.3.0
 
 - `luigisbox` 0.4.0 uses the signed-in user's zone token for API calls and the local

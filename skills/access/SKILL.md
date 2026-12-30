@@ -161,7 +161,8 @@ curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbo
   "$API/platform/v1/me/entitlements" -d size=1000 -d page=1
 ```
 
-`lbo_…` is an organization, `lbc_…` a catalog, `lbn_…` a channel, `lbs_…` a surface. **A channel id
+`lbo_…` is an organization, `lbc_…` a catalog, `lbn_…` a channel, `lbs_…` a surface (`lbst_…` is the
+template a surface is created from). **A channel id
 is not a catalog id**: a channel is a view over a catalog, and one catalog can serve several channels.
 
 A read that times out says nothing about what the user has: read it again before creating anything,
