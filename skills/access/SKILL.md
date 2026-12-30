@@ -123,12 +123,8 @@ API=https://api.<zone>.luigisbox.ai
 H=(-H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" -H 'Content-Type: application/json')
 ```
 
-To limit a token to particular operations, add `--scope` once per permission. For example,
-`luigisbox auth token --zone <zone> --scope discovery:search:read` gives you a token for
-search only. To restrict that token to one channel, add `--resource channel:<channel_id>`.
-A scope cannot give the user a permission they lack.
-
-A token lasts minutes. `luigisbox` caches each one and refreshes without a browser, so re-evaluate the
+The token carries the user’s access across the zone. Keep it private.
+It lasts minutes. `luigisbox` caches it and refreshes without a browser, so re-evaluate the
 `H=(…)` line whenever a call that worked a moment ago comes back `401`.
 
 ### What it does, if you must do it by hand
@@ -149,7 +145,7 @@ A token lasts minutes. `luigisbox` caches each one and refreshes without a brows
 - **Keep tokens private.** Read and use them in one command: do not print them, do not
   write them into a file, a log, a report or a message, and do not put them on a command line
   another user's process can read.
-- The session and cached tokens are kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
+- The session and cached access token are kept in `~/.config/lbx/auth/<zone>.json`, readable by its owner
   only. `luigisbox auth logout --zone <zone>` forgets it; signing out in the Control Hub ends it everywhere. Never copy
   that file.
 - **Never call the API as a shopper's browser from outside one**: no forged `Origin`, no token minted
@@ -198,7 +194,6 @@ the list again and use one of them.
 | `401` with `Audience doesn't match` | The token may belong to another zone | Match `--zone` to the API host and request a fresh token. |
 | `401` or `400` from `/oauth/token` while signing in | The client id is wrong for this zone | Quote the body; the zone's client is Luigi's Box's to provide |
 | `403` (`Insufficient permissions`, or credentials that "do not allow this request") | The user **does not hold the permission this call needs** | Stop. Signing in again cannot fix it. Quote the response and name the operation you attempted. On an organization's catalog, channel or campaign, the organization's admin can give access. |
-| `403` with `WWW-Authenticate: Bearer error="insufficient_scope"` | The token's `--scope` leaves out the permission this call needs | Mint it again with that scope |
 | `403` with `Account is disabled` | The account is inactive | Stop and report the disabled account. |
 | `404` on a catalog you know exists | The user holds no grant on it at all, so it is hidden | Same as `403`: quote it, ask |
 

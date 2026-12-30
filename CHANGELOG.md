@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- `luigisbox` 0.4.0 uses the signed-in user's zone token for API calls and the local
+  search demo. `auth token` rejects `--scope` and `--resource`. If a script needs a
+  restricted token, use a machine client with only the permissions it needs.
+  Removing the flags gives the script all of your access in the zone.
+
 ## 0.2.0
 
 - `access` ships `luigisbox` 0.3.0. One sign-in token works across the zone.
