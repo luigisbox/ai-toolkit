@@ -58,8 +58,7 @@ curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(l
   -H 'Content-Type: application/json' "$API/platform/v1/catalogs" -d '{
     "organization_id": "<lbo_…>",
     "name": "Example Shop — German",
-    "language": "de",
-    "seed_surface_templates": ["lbs_search_default", "lbs_recommender_autocomplete_popup"]
+    "language": "de"
   }'
 ```
 
@@ -67,7 +66,6 @@ curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(l
 | --- | --- |
 | `name` | Name the site and the language, so it stays unambiguous when there are several |
 | `language` | `de`, or `de-AT` with a region, never `de_DE`; the supported languages and errors are in *Catalogs* (<https://docs.luigisbox.ai/platform/account-structure/#catalogs>). It decides how text matches, so pick the language the content is written in, not the country it ships to. |
-| `seed_surface_templates` | Only when the shop has search: adds its search surface, `lbs_search_default` (<https://docs.luigisbox.ai/platform/account-structure/#surfaces>), and the autocomplete panel shown before the shopper types (<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Only catalog creation adds them with a configuration; for a catalog created without them, ask Luigi's Box. |
 
 The response carries the catalog id (`lbc_…`). The catalog starts `not_provisioned` (Step 8). A `403`
 on the create means the user is not an editor of that organization: ask the organization's admin for
@@ -84,6 +82,29 @@ curl -sG --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbo
 
 **Then wait five minutes before loading anything.** A new catalog takes a few minutes to get ready for
 content. Anything loaded sooner never reaches search, and provisioning cannot add it later.
+
+### Search surfaces
+
+A new catalog has no search of its own. When the shop has search, create two surfaces: its search, and
+the autocomplete panel shown before the shopper types
+(<https://docs.luigisbox.ai/discovery/recommendations/#the-autocomplete-panel-before-typing>). Each is
+created from a surface template (<https://docs.luigisbox.ai/platform/surface-templates/>). On a
+catalog that existed before, list its surfaces first
+([verify](references/verify.md#total-0-on-a-catalog-you-know-is-full) has the call), reading every page,
+and create only what is missing. It needs `platform:surface:create` on the catalog, and the surface
+serves its template's settings at once:
+
+```bash
+curl -s --connect-timeout 10 --max-time 60 -X POST -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
+  -H 'Content-Type: application/json' "$API/platform/v1/catalogs/$CAT/surfaces" \
+  -d '{"surface_template_id": "lbst_search_default", "slug": "default"}'
+```
+
+This makes `lbs_search_default`. For the autocomplete panel, send `lbst_recommender_autocomplete_popup`
+with the slug `autocomplete_popup`. A `409` `surface_slug_taken` means the surface exists: leave it as it
+is. If it then answers nothing on a full catalog, rule out
+[these causes in order](references/verify.md#total-0-on-a-catalog-you-know-is-full);
+the surface is the fourth. After a timeout, list the surfaces again before retrying.
 
 ## Step 2 — Choose how content gets in, per object type
 

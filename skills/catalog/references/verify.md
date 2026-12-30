@@ -165,7 +165,7 @@ curl -s -X POST "$API/discovery/v1/search?channel_id=$CHANNEL&surface_id=lbs_sea
 | --- | --- | --- |
 | Type present, object `acked` | Hit returned | Done. The catalog is ready for the storefront integration. |
 | Type present, object `acked` | Other queries return hits, this one does not | Shortly after provisioning, results can lag: wait a few minutes and search again by its full title with a larger `size`, or by its code, since variants sharing a title can push it out of the first 5. Still missing: report the catalog id and the product's `@id` to Luigi's Box. |
-| Type present, object `acked` | `total: 0` for everything, including an empty query | **Three causes, and the surface is the easiest to miss** — see below. |
+| Type present, object `acked` | `total: 0` for everything, including an empty query | **Four causes, and the surface is the easiest to miss** — see below. |
 | Type present, object `acked` | Hit returned, a field missing | The request did not ask for it in `return_fields`, or the field is `private:` and the token is a browser token. Not a data problem. |
 | Type present, object `acked` | Hit returned, a field under another name | The channel's attribute aliases rename it (`price` → `price_at`). Write both names down. |
 | Type absent | — | Step 1: it never arrived. |
@@ -183,13 +183,13 @@ Rule the causes out in this order — the first three are cheap to check:
    mapping changes it. Report the catalog id, the surface id and its `default_version`.
 
 ```bash
-curl -s -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
-  "$API/platform/v1/catalogs/$CAT/surfaces"          # every surface on the catalog, with default_version
+curl -s --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $(luigisbox auth token --zone <zone>)" \
+  "$API/platform/v1/catalogs/$CAT/surfaces?size=100&page=1"   # with default_version; next pages until `total`
 ```
 
-**Every search request names its surface.** A catalog created for search has `lbs_search_default`;
-for any other surface, or a catalog that should serve search but lacks it, ask Luigi's Box
-([catalog](../SKILL.md) Step 1). Every catalog also has `lbs_search_catalog_browser`, the Control
+**Every search request names its surface.** A catalog created for search has `lbs_search_default`; one
+that should serve search but lacks it can
+[get it](../SKILL.md#search-surfaces). Every catalog also has `lbs_search_catalog_browser`, the Control
 Hub's own lookup and debugging search: never call it, from a storefront or anywhere else. A surface
 id the catalog does not have is a `422` (`Surface config not found: catalog=…, surface=…`), not an
 empty `200` — so that answer at least tells a wrong id apart from cause 4. Write the right id down so the next session does not have to ask.
