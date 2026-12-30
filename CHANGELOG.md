@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - `access` ships `luigisbox` 0.3.0. One sign-in token works across the zone.
   Remove `--audience` and its value from scripts. The command now rejects that option.
